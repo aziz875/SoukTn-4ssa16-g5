@@ -5,47 +5,49 @@ spring:
     import: optional:configserver:${SPRING_CONFIG_IMPORT:http://localhost:8888}
   cloud:
     gateway:
-      routes:
-        - id: payment
-          uri: lb://PAYMENT
-          predicates:
-            - Path=/api/payments/**
-        - id: delivery
-          uri: lb://DELIVERY
-          predicates:
-            - Path=/api/deliveries/**
-        - id: catalog
-          uri: lb://CATALOG
-          predicates:
-            - Path=/api/catalog/**
-        - id: order
-          uri: lb://ORDER
-          predicates:
-            - Path=/api/orders/**
-        - id: user
-          uri: lb://USER
-          predicates:
-            - Path=/api/users/**
-        # Owned by the notification service team: notifications AND reviews.
-        - id: notification-service
-          uri: lb://NOTIFICATION
-          predicates:
-            - Path=/api/notifications,/api/notifications/**,/api/reviews,/api/reviews/**
-        - id: notification-openapi
-          uri: lb://NOTIFICATION
-          predicates:
-            - Path=/notification/v3/api-docs
-          filters:
-            - RewritePath=/notification/v3/api-docs, /v3/api-docs
-        - id: dispute
-          uri: lb://DISPUTE
-          predicates:
-            - Path=/api/disputes/**
-      default-filters:
-        - name: Retry
-          args:
-            retries: 3
-            statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
+      server:
+        webflux:
+          routes:
+            - id: payment
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/payments/**
+            - id: delivery
+              uri: lb://DELIVERY
+              predicates:
+                - Path=/api/deliveries/**
+            - id: catalog
+              uri: lb://CATALOG
+              predicates:
+                - Path=/api/catalog/**
+            - id: order
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/orders/**
+            - id: user
+              uri: lb://USER
+              predicates:
+                - Path=/api/users/**
+            # Owned by the notification service team: notifications AND reviews.
+            - id: notification-service
+              uri: lb://NOTIFICATION
+              predicates:
+                - Path=/api/notifications,/api/notifications/**,/api/reviews,/api/reviews/**
+            - id: notification-openapi
+              uri: lb://NOTIFICATION
+              predicates:
+                - Path=/notification/v3/api-docs
+              filters:
+                - RewritePath=/notification/v3/api-docs, /v3/api-docs
+            - id: dispute
+              uri: lb://DISPUTE
+              predicates:
+                - Path=/api/disputes/**
+          default-filters:
+            - name: Retry
+              args:
+                retries: 3
+                statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
     loadbalancer:
       ribbon:
         enabled: false
