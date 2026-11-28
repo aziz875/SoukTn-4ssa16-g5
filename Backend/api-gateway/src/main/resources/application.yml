@@ -5,40 +5,49 @@ spring:
     import: optional:configserver:${SPRING_CONFIG_IMPORT:http://localhost:8888}
   cloud:
     gateway:
-      routes:
-        - id: payment
-          uri: lb://payment
-          predicates:
-            - Path=/api/payments/**
-        - id: delivery
-          uri: lb://delivery
-          predicates:
-            - Path=/api/deliveries/**
-        - id: catalog
-          uri: lb://catalog
-          predicates:
-            - Path=/api/catalog/**
-        - id: order
-          uri: lb://order
-          predicates:
-            - Path=/api/orders/**
-        - id: user
-          uri: lb://user
-          predicates:
-            - Path=/api/users/**
-        - id: notification
-          uri: lb://notification
-          predicates:
-            - Path=/api/notifications/**
-        - id: dispute
-          uri: lb://dispute
-          predicates:
-            - Path=/api/disputes/**
-      default-filters:
-        - name: Retry
-          args:
-            retries: 3
-            statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
+      server:
+        webflux:
+          routes:
+            - id: payment
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/payments/**
+            - id: delivery
+              uri: lb://DELIVERY
+              predicates:
+                - Path=/api/deliveries/**
+            - id: catalog
+              uri: lb://CATALOG
+              predicates:
+                - Path=/api/catalog/**
+            - id: order
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/orders/**
+            - id: user
+              uri: lb://USER
+              predicates:
+                - Path=/api/users/**
+            # Owned by the notification service team: notifications AND reviews.
+            - id: notification-service
+              uri: lb://NOTIFICATION
+              predicates:
+                - Path=/api/notifications,/api/notifications/**,/api/reviews,/api/reviews/**
+            - id: notification-openapi
+              uri: lb://NOTIFICATION
+              predicates:
+                - Path=/notification/v3/api-docs
+              filters:
+                - RewritePath=/notification/v3/api-docs, /v3/api-docs
+            - id: dispute
+              uri: lb://DISPUTE
+              predicates:
+                - Path=/api/disputes/**
+          default-filters:
+            - name: Retry
+              args:
+                retries: 3
+                statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
     loadbalancer:
       ribbon:
         enabled: false
@@ -61,14 +70,16 @@ eureka:
   instance:
     prefer-ip-address: true
 
+# Only health and info are public. The gateway is the public entry point, so
+# env/configprops/loggers/beans/mappings are NOT exposed here.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,loggers,env,beans,mappings,configprops
+        include: health,info
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
   info:
     env:
       enabled: true
@@ -76,10 +87,12 @@ management:
 logging:
   level:
     org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
     reactor.netty.http.client: DEBUG
 
 springdoc:
   swagger-ui:
+    path: /swagger-ui.html
     urls:
       - name: Payment
         url: /api/payments/v3/api-docs
@@ -91,8 +104,8 @@ springdoc:
         url: /api/orders/v3/api-docs
       - name: User
         url: /api/users/v3/api-docs
-      - name: Notification
-        url: /api/notifications/v3/api-docs
+      - name: Notification Service
+        url: /notification/v3/api-docs
       - name: Dispute
         url: /api/disputes/v3/api-docs
 

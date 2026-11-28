@@ -5,31 +5,32 @@
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
   instance:
     prefer-ip-address: true
 
 spring:
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8180/realms/marketplace
 
-# Observabilité (Actuator) : endpoints exposés pour tous les services
+# Observabilité (Actuator) : health et info seulement, les autres endpoints
+# (env, configprops, loggers...) exposent de la configuration sensible.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,env,beans,mappings,loggers,configprops
+        include: health,info
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
   info:
     env:
       enabled: true
