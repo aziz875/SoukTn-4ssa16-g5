@@ -7,31 +7,38 @@ spring:
     gateway:
       routes:
         - id: payment
-          uri: lb://payment
+          uri: lb://PAYMENT
           predicates:
             - Path=/api/payments/**
         - id: delivery
-          uri: lb://delivery
+          uri: lb://DELIVERY
           predicates:
             - Path=/api/deliveries/**
         - id: catalog
-          uri: lb://catalog
+          uri: lb://CATALOG
           predicates:
             - Path=/api/catalog/**
         - id: order
-          uri: lb://order
+          uri: lb://ORDER
           predicates:
             - Path=/api/orders/**
         - id: user
-          uri: lb://user
+          uri: lb://USER
           predicates:
             - Path=/api/users/**
-        - id: notification
-          uri: lb://notification
+        # Owned by the notification service team: notifications AND reviews.
+        - id: notification-service
+          uri: lb://NOTIFICATION
           predicates:
-            - Path=/api/notifications/**
+            - Path=/api/notifications,/api/notifications/**,/api/reviews,/api/reviews/**
+        - id: notification-openapi
+          uri: lb://NOTIFICATION
+          predicates:
+            - Path=/notification/v3/api-docs
+          filters:
+            - RewritePath=/notification/v3/api-docs, /v3/api-docs
         - id: dispute
-          uri: lb://dispute
+          uri: lb://DISPUTE
           predicates:
             - Path=/api/disputes/**
       default-filters:
@@ -61,14 +68,16 @@ eureka:
   instance:
     prefer-ip-address: true
 
+# Only health and info are public. The gateway is the public entry point, so
+# env/configprops/loggers/beans/mappings are NOT exposed here.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,loggers,env,beans,mappings,configprops
+        include: health,info
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
   info:
     env:
       enabled: true
@@ -76,10 +85,12 @@ management:
 logging:
   level:
     org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
     reactor.netty.http.client: DEBUG
 
 springdoc:
   swagger-ui:
+    path: /swagger-ui.html
     urls:
       - name: Payment
         url: /api/payments/v3/api-docs
@@ -91,8 +102,8 @@ springdoc:
         url: /api/orders/v3/api-docs
       - name: User
         url: /api/users/v3/api-docs
-      - name: Notification
-        url: /api/notifications/v3/api-docs
+      - name: Notification Service
+        url: /notification/v3/api-docs
       - name: Dispute
         url: /api/disputes/v3/api-docs
 
