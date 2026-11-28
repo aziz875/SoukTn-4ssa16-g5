@@ -3,7 +3,6 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Hérite des versions communes : Spring Boot 4.2.0, Spring Cloud 2026.0.0, Java 21, SpringDoc -->
     <parent>
         <groupId>tn.souktn</groupId>
         <artifactId>souktn-backend</artifactId>
