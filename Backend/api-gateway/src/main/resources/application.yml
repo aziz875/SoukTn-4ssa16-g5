@@ -48,6 +48,8 @@ spring:
               args:
                 retries: 3
                 statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
+                # Only retry safe, read-only requests. Retrying POST could create a payment twice.
+                methods: GET
     loadbalancer:
       ribbon:
         enabled: false
