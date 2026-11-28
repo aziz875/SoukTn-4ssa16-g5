@@ -82,7 +82,7 @@ Keycloak utilise sa propre base PostgreSQL `keycloak_db`. Aucune base n'est part
 
 | Couche | Technologies |
 |--------|-------------|
-| **Backend** | Java 21, Spring Boot 4.2.0, Spring Cloud (Gateway, Eureka, Config, OpenFeign), Spring Data JPA, Spring Security (Resource Server), Spring StateMachine |
+| **Backend** | Java 21, Spring Boot 3.3.4, Spring Cloud 2024.0.0 (Gateway, Eureka, Config, OpenFeign), Spring Data JPA, Spring Security (Resource Server), Spring StateMachine |
 | **Frontend** | Angular 21, Bootstrap, Angular Material, keycloak-angular |
 | **Bases de données** | MySQL (6 services), PostgreSQL (catalogue, Keycloak) |
 | **Messaging** | RabbitMQ |
@@ -119,7 +119,7 @@ SoukTn-4ssa16-g5/
 ```
 
 ### Conventions
-- Versions : Java 21, Spring Boot 4.2.0 (Spring Cloud 2026.0.0), Maven, configuration en YAML (`application.yml`)
+- Versions : Java 21, Spring Boot 3.3.4 (Spring Cloud 2024.0.0), Maven, configuration en YAML (`application.yml`)
 - `groupId` : `tn.souktn` — package : `tn.souktn.<service>`
 - `spring.application.name` : `user`, `catalog`, `order`, `payment`, `delivery`, `dispute`, `notification` (correspond aux routes `lb://USER`, `lb://CATALOG`… de la Gateway)
 - Ordre de démarrage : Discovery Server → Config Server → Keycloak / RabbitMQ / bases → microservices → Gateway
@@ -131,7 +131,7 @@ SoukTn-4ssa16-g5/
 Toutes les versions sont imposées par le POM parent `Backend/pom.xml` (`tn.souktn:souktn-backend`). Un service ne déclare **aucune** version.
 
 1. `git checkout main && git pull`, puis `git checkout -b feature/<service>`.
-2. Générer le projet dans `Backend/` (IntelliJ ou start.spring.io) : Maven, Java 21, Spring Boot 4.2.0, configuration YAML, group `tn.souktn`, package `tn.souktn.<service>`, sans créer de dépôt Git.
+2. Générer le projet dans `Backend/` (IntelliJ ou start.spring.io) : Maven, Java 21, Spring Boot 3.3.4, configuration YAML, group `tn.souktn`, package `tn.souktn.<service>`, sans créer de dépôt Git.
 3. Dans `Backend/<service>/pom.xml`, remplacer le bloc `<parent>` par le bloc ci-dessous, puis supprimer `<groupId>`, `<version>`, `<properties>` et `<dependencyManagement>`. Les dépendances restent **sans version**.
 
    ```xml

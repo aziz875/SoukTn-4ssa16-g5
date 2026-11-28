@@ -5,6 +5,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <!-- 1. Spring Boot : version unique pour tout le backend -->
+    <!-- Version Strategy: 3.3.4 (latest stable LTS) + Spring Cloud 2024.0.0 (compatible LTS)
+         Future: Plan to upgrade to Spring Boot 4.2.0 when available (target: 2026) -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
