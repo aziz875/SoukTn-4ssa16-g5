@@ -19,6 +19,7 @@ public class DriverService {
     }
 
     public Driver createDriver(Driver driver) {
+        driver.setId(null);
         return driverRepository.save(driver);
     }
 

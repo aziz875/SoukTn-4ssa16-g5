@@ -30,6 +30,7 @@ public class DeliveryService {
     }
 
     public Delivery createDelivery(Delivery delivery) {
+        delivery.setId(null);
         delivery.setStatus(DeliveryStatus.PENDING);
         delivery.addTrackingEvent(new DeliveryTrackingEvent(
                 DeliveryStatus.PENDING,

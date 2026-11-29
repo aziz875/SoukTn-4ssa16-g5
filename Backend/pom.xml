@@ -26,6 +26,7 @@
         <module>config-server</module>
         <module>delivery-service</module>
         <module>payment-service</module>
+        <module>api-gateway</module>
     </modules>
 
     <!-- 4. Versions communes -->
