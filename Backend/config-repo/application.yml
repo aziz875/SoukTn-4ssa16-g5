@@ -8,7 +8,10 @@ eureka:
       # Both Eureka servers: a service registers with each one, so one server going down does not lose services.
       defaultZone: ${EUREKA_URI:http://localhost:8761/eureka,http://localhost:8762/eureka}
   instance:
-    prefer-ip-address: true
+    # Register a host name, not the LAN IP, so a network change does not break registrations.
+    # EUREKA_INSTANCE_HOST overrides it (for example a service name in Docker).
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
 
 spring:
   rabbitmq:
