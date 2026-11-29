@@ -1,7 +1,7 @@
 # SoukTn Microservices - Configuration & Access Points
 
 ## 🏗️ Architecture Overview
-- **API Gateway** (Port 8081): Single entry point with round-robin load balancing
+- **API Gateway** (Port 8080): Single entry point with round-robin load balancing
 - **Config Server** (Port 8888): Centralized configuration management
 - **Discovery Server** (Port 8761): Eureka service registry with health checks
 - **Microservices**: Auto-discovered via Eureka & load-balanced through API Gateway
@@ -14,13 +14,13 @@
 |---------|------|----------------------|-------------|--------|
 | Discovery Server | 8761 | discovery-server | N/A | ✅ Running |
 | Config Server | 8888 | config-server | N/A | ✅ Running |
-| API Gateway | 8081 | api-gateway | N/A | ✅ Running |
+| API Gateway | 8080 | api-gateway | N/A | ✅ Running |
 | Payment Service | 8084 | payment | `/api/payments/**` | ✅ Exists |
 | Payment Service (instance 2) | 9084 | payment | `/api/payments/**` | ✅ Running (same `payment_db`; gateway round-robins between both) |
 | Delivery Service | 8085 | delivery | `/api/deliveries/**` | ✅ Exists |
 | Catalog Service | 8082 | catalog | `/api/catalog/**` | ⏳ To be created |
 | Order Service | 8083 | order | `/api/orders/**` | ⏳ To be created |
-| User Service | 8089 | user | `/api/users/**` | ⏳ To be created |
+| User Service | 8081 | user | `/api/users/**` | ⏳ To be created |
 | Notification Service | 8087 | notification | `/api/notifications/**` | ⏳ To be created |
 | Dispute Service | 8086 | dispute | `/api/disputes/**` | ⏳ To be created |
 
@@ -30,10 +30,10 @@
 
 ### Gateway & Discovery
 ```
-API Gateway Main:          http://localhost:8081
-API Gateway Swagger UI:    http://localhost:8081/swagger-ui.html
-API Gateway Actuator:      http://localhost:8081/actuator
-API Gateway Health:        http://localhost:8081/actuator/health
+API Gateway Main:          http://localhost:8080
+API Gateway Swagger UI:    http://localhost:8080/swagger-ui.html
+API Gateway Actuator:      http://localhost:8080/actuator
+API Gateway Health:        http://localhost:8080/actuator/health
 
 Eureka Dashboard:          http://localhost:8761
 Eureka Services:           http://localhost:8761/eureka/apps/
@@ -50,9 +50,9 @@ Direct Swagger:            http://localhost:8084/swagger-ui.html
 Direct Actuator:           http://localhost:8084/actuator
 Direct Health:             http://localhost:8084/actuator/health
 
-Via Gateway:               http://localhost:8081/api/payments
-Via Gateway (Swagger):     http://localhost:8081/swagger-ui.html?urls.primaryName=Payment
-Via Gateway (API Docs):    http://localhost:8081/api/payments/v3/api-docs
+Via Gateway:               http://localhost:8080/api/payments
+Via Gateway (Swagger):     http://localhost:8080/swagger-ui.html?urls.primaryName=Payment
+Via Gateway (API Docs):    http://localhost:8080/api/payments/v3/api-docs
 ```
 
 ### Delivery Service (via API Gateway)
@@ -62,9 +62,9 @@ Direct Swagger:            http://localhost:8085/swagger-ui.html
 Direct Actuator:           http://localhost:8085/actuator
 Direct Health:             http://localhost:8085/actuator/health
 
-Via Gateway:               http://localhost:8081/api/deliveries
-Via Gateway (Swagger):     http://localhost:8081/swagger-ui.html?urls.primaryName=Delivery
-Via Gateway (API Docs):    http://localhost:8081/api/deliveries/v3/api-docs
+Via Gateway:               http://localhost:8080/api/deliveries
+Via Gateway (Swagger):     http://localhost:8080/swagger-ui.html?urls.primaryName=Delivery
+Via Gateway (API Docs):    http://localhost:8080/api/deliveries/v3/api-docs
 ```
 
 ---
@@ -154,13 +154,13 @@ Each route uses `lb://<service-name>` for automatic load balancing:
 - `lb://delivery` → Delivery Service(s) on 8085
 - `lb://catalog` → Catalog Service(s) on 8082
 - `lb://order` → Order Service(s) on 8083
-- `lb://user` → User Service(s) on 8089
+- `lb://user` → User Service(s) on 8081
 - `lb://NOTIFICATION` → Notification Service(s) on 8087 (serves `/api/notifications/**` and `/api/reviews/**`)
 - `lb://dispute` → Dispute Service(s) on 8086
 
 **Request Flow Example**:
 ```
-Request: http://localhost:8081/api/payments/list
+Request: http://localhost:8080/api/payments/list
    ↓
 Gateway matches: Path=/api/payments/**
    ↓
@@ -206,7 +206,7 @@ springdoc.api-docs.path: /v3/api-docs
 
 **All Other Services** (`Backend/config-repo/{catalog,order,user,notification,dispute}.yml`)
 ```yaml
-server.port: {8082,8083,8089,8087,8086}
+server.port: {8082,8083,8081,8087,8086}
 springdoc.swagger-ui.path: /swagger-ui.html
 springdoc.api-docs.path: /v3/api-docs
 ```
@@ -235,7 +235,7 @@ The following endpoints are NOT exposed by default. They expose sensitive config
 ### Quick Health Check Commands
 ```bash
 # API Gateway
-curl http://localhost:8081/actuator/health
+curl http://localhost:8080/actuator/health
 
 # Discovery Server
 curl http://localhost:8761/actuator/health
@@ -262,7 +262,7 @@ curl http://localhost:8085/actuator/health
 This script will:
 1. Start Discovery Server (8761)
 2. Start Config Server (8888)
-3. Start API Gateway (8081)
+3. Start API Gateway (8080)
 4. Start Payment Service (8084)
 5. Start Delivery Service (8085)
 6. Display all access URLs
@@ -286,7 +286,7 @@ java -jar Backend/delivery-service/target/delivery-service-1.0.0-SNAPSHOT.jar \
 
 ## ✅ Verification Checklist
 
-- [x] Port allocation fixed (user service: 8089 instead of 8081)
+- [x] Port allocation aligned with the architecture diagram: gateway 8080, user 8080
 - [x] Round-robin load balancer configured in API Gateway
 - [x] All services have Swagger UI endpoints
 - [x] All services expose Actuator endpoints
@@ -303,10 +303,10 @@ java -jar Backend/delivery-service/target/delivery-service-1.0.0-SNAPSHOT.jar \
 ### Test Gateway Routing
 ```bash
 # Test Payment API through gateway (unversioned paths)
-curl http://localhost:8081/api/payments
+curl http://localhost:8080/api/payments
 
 # Test Delivery API through gateway
-curl http://localhost:8081/api/deliveries
+curl http://localhost:8080/api/deliveries
 ```
 
 ### Test Load Balancing
@@ -321,8 +321,8 @@ curl http://localhost:8761/eureka/apps/ | grep -E '<name|<port'
 ### Test Actuator Endpoints
 ```bash
 # Health and info are the only actuator endpoints exposed on the public gateway
-curl http://localhost:8081/actuator/health | jq .
-curl http://localhost:8081/actuator/info | jq .
+curl http://localhost:8080/actuator/health | jq .
+curl http://localhost:8080/actuator/info | jq .
 
 # Metrics, env and configprops are NOT exposed through the gateway.
 # Query them on the service directly (for example, payment on 8084):

@@ -77,7 +77,7 @@ java -jar Backend/config-server/target/config-server-1.0.0-SNAPSHOT.jar \
 **Terminal 3 - API Gateway:**
 ```bash
 java -jar Backend/api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar \
-  --SERVER_PORT=8081 \
+  --SERVER_PORT=8080 \
   --EUREKA_URI=http://localhost:8761/eureka \
   --SPRING_CONFIG_IMPORT=http://localhost:8888
 ```
@@ -114,11 +114,11 @@ java -jar Backend/payment-service/target/payment-service-1.0.0-SNAPSHOT.jar \
 
 | Component | URL |
 |-----------|-----|
-| **API Gateway** | http://localhost:8081 |
-| **Swagger UI** | http://localhost:8081/swagger-ui.html |
+| **API Gateway** | http://localhost:8080 |
+| **Swagger UI** | http://localhost:8080/swagger-ui.html |
 | **Eureka Dashboard** | http://localhost:8761 |
-| **Payment API** | http://localhost:8081/api/payments |
-| **Delivery API** | http://localhost:8081/api/deliveries |
+| **Payment API** | http://localhost:8080/api/payments |
+| **Delivery API** | http://localhost:8080/api/deliveries |
 
 ---
 
@@ -126,7 +126,7 @@ java -jar Backend/payment-service/target/payment-service-1.0.0-SNAPSHOT.jar \
 
 ```bash
 # API Gateway
-curl http://localhost:8081/actuator/health
+curl http://localhost:8080/actuator/health
 
 # Discovery Server
 curl http://localhost:8761/actuator/health
@@ -148,10 +148,10 @@ curl http://localhost:8085/actuator/health
 ### **Port Already in Use**
 ```bash
 # Linux/macOS: Find process using port
-lsof -i :8081
+lsof -i :8080
 
 # Windows: Find process using port
-netstat -ano | findstr :8081
+netstat -ano | findstr :8080
 
 # Kill process
 # Linux/macOS: kill -9 <PID>
@@ -193,7 +193,7 @@ mvn install -DskipTests
 ### **Services Don't Start**
 1. Verify Java 21 is installed: `java -version`
 2. Verify MySQL is running and accessible
-3. Check if ports 8761, 8888, 8081, 8084, 8085 are available
+3. Check if ports 8761, 8888, 8080, 8084, 8085 are available
 4. Check logs for errors:
    - Linux/macOS: See output in terminal
    - Windows: Errors visible in separate command windows
@@ -217,7 +217,7 @@ No manual database setup required! ✓
 |---------|------|------|
 | Discovery Server | 8761 | Registry |
 | Config Server | 8888 | Configuration |
-| API Gateway | 8081 | Load Balancer |
+| API Gateway | 8080 | Load Balancer |
 | Payment Service | 8084 | Microservice |
 | Delivery Service | 8085 | Microservice |
 | MySQL | 3306 | Database |
@@ -256,7 +256,7 @@ Before running in production:
 - [ ] Java 21 installed
 - [ ] Maven installed
 - [ ] MySQL running with root/1234
-- [ ] Ports 8761, 8888, 8081, 8084, 8085 available
+- [ ] Ports 8761, 8888, 8080, 8084, 8085 available
 - [ ] Build succeeds: `mvn clean install`
 - [ ] All 5 JAR files created
 - [ ] Services start without errors
@@ -268,7 +268,7 @@ Before running in production:
 
 | Issue | Solution |
 |-------|----------|
-| Port 8081 already in use | Kill process on port 8081 or change `--SERVER_PORT` |
+| Port 8080 already in use | Kill process on port 8080 or change `--SERVER_PORT` |
 | MySQL connection refused | Start MySQL service |
 | Java version error | Install JDK 21 (not JRE) |
 | Config server not found | Ensure Config Server starts first |
@@ -290,7 +290,7 @@ For issues, check:
 
 1. **Build:** `mvn clean install`
 2. **Start:** `./run-services.sh` (or `run-services.bat` on Windows)
-3. **Test:** Open http://localhost:8081
+3. **Test:** Open http://localhost:8080
 4. **Deploy:** Push changes to production infrastructure
 
 ---
