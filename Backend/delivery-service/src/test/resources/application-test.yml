@@ -1,9 +1,11 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:delivery_test_db;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    # Tests run against MySQL, the same database engine as production.
+    # The test schema is created and dropped by each run (create-drop below).
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_TEST_NAME:delivery_test}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: create-drop
@@ -11,3 +13,10 @@ spring:
 eureka:
   client:
     enabled: false
+
+# Test only: the test checks the delivery health component. Production keeps
+# health details restricted to authorized users (shared config).
+management:
+  endpoint:
+    health:
+      show-details: always
