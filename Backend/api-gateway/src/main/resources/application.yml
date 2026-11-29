@@ -70,7 +70,8 @@ eureka:
     healthcheck:
       enabled: true
   instance:
-    prefer-ip-address: true
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
 
 # Only health and info are public. The gateway is the public entry point, so
 # env/configprops/loggers/beans/mappings are NOT exposed here.
