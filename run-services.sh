@@ -22,7 +22,7 @@ PIDS=()
 start() {
   local name="$1" port="$2"; shift 2
   echo "> $name (port $port)"
-  java -jar "$@" > "$LOG_DIR/$name.log" 2>&1 &
+  SERVER_PORT="$port" java -jar "$@" > "$LOG_DIR/$name.log" 2>&1 &
   PIDS+=("$!")
   for _ in $(seq 1 60); do
     (echo > "/dev/tcp/127.0.0.1/$port") 2>/dev/null && { echo "  up"; return; }
@@ -42,27 +42,24 @@ trap cleanup INT TERM
 cd "$BACKEND_DIR"
 
 # 1. Discovery: two Eureka peers
-start discovery-8761 8761 discovery-server/target/discovery-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8761 --EUREKA_PEER_URI=http://localhost:8762/eureka/
-start discovery-8762 8762 discovery-server/target/discovery-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8762 --EUREKA_PEER_URI=http://localhost:8761/eureka/
+start discovery-8761 8761 discovery-server/target/discovery-server-1.0.0-SNAPSHOT.jar --EUREKA_PEER_URI=http://localhost:8762/eureka/
+start discovery-8762 8762 discovery-server/target/discovery-server-1.0.0-SNAPSHOT.jar --EUREKA_PEER_URI=http://localhost:8761/eureka/
 
 # 2. Config server (serves Backend/config-repo)
-start config-server 8888 config-server/target/config-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8888
+start config-server 8888 config-server/target/config-server-1.0.0-SNAPSHOT.jar
 
 # 3. API gateway
-start api-gateway 8080 api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar --SERVER_PORT=8080
+start api-gateway 8080 api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar
 
 # 4. Business services
 start delivery-service 8085 delivery-service/target/delivery-service-1.0.0-SNAPSHOT.jar \
-  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=delivery_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" \
-  --SERVER_PORT=8085
+  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=delivery_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" 
 
 start payment-service 8084 payment-service/target/payment-service-1.0.0-SNAPSHOT.jar \
-  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=payment_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" \
-  --SERVER_PORT=8084
+  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=payment_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" 
 
 start payment-service-2 9084 payment-service/target/payment-service-1.0.0-SNAPSHOT.jar \
-  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=payment_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" \
-  --SERVER_PORT=9084
+  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=payment_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" 
 
 echo ""
 echo "All services are up. Logs: $LOG_DIR"
