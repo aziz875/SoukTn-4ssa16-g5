@@ -164,7 +164,7 @@ Request: http://localhost:8080/api/payments/list
    ↓
 Gateway matches: Path=/api/payments/**
    ↓
-Routes to: lb://payment (via RouteLocatorBuilder)
+Routes to: lb://PAYMENT (YAML route in application.yml)
    ↓
 Load Balancer resolves "payment" in Eureka
    ↓

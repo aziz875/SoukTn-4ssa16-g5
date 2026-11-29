@@ -173,17 +173,15 @@ cd Backend/discovery-server
 SERVER_PORT=8762 EUREKA_PEER_URI=http://localhost:8761/eureka java -jar target/discovery-server-1.0.0-SNAPSHOT.jar
 ```
 
-#### Create Payment Service Instance 2 (port 8085)
+#### Create Payment Service Instance 2 (port 9084)
 ```bash
 cd Backend/payment-service
-SERVER_PORT=8085 EUREKA_URI=http://localhost:8761/eureka java -jar target/payment-service-1.0.0-SNAPSHOT.jar
+DB_PASSWORD=<your password> SERVER_PORT=9084 java -jar target/payment-service-1.0.0-SNAPSHOT.jar
 ```
+The shared config already lists both Eureka servers, so no `EUREKA_URI` is needed. Both instances use `payment_db`.
 
-#### Create Delivery Service Instance 2 (port 8086)
-```bash
-cd Backend/delivery-service
-SERVER_PORT=8086 EUREKA_URI=http://localhost:8761/eureka java -jar target/delivery-service-1.0.0-SNAPSHOT.jar
-```
+#### Delivery Service second instance
+Not in the architecture diagram, so it is not planned. Port 8086 belongs to Dispute.
 
 ### PRIORITY 2 - Capture Evidence
 
@@ -191,8 +189,7 @@ SERVER_PORT=8086 EUREKA_URI=http://localhost:8761/eureka java -jar target/delive
    - Run all services
    - Open http://localhost:8761
    - Take screenshot showing:
-     - PAYMENT with 2 instances (8084, 8085)
-     - DELIVERY with 2 instances (8085, 8086)
+     - PAYMENT with 2 instances (8084, 9084)
      - DISCOVERY-SERVER with 2 instances (8761, 8762)
      - CONFIG-SERVER with 1 instance
 
