@@ -10,7 +10,9 @@ spring:
     config:
       server:
         native:
-          search-locations: file:./Backend/config-repo/,file:../config-repo/
+          # Found whether the server starts from the repo root, from Backend/, or from its own module.
+          # CONFIG_REPO_LOCATION overrides it (for example on a server or in Docker).
+          search-locations: ${CONFIG_REPO_LOCATION:file:./config-repo/,file:./Backend/config-repo/,file:../config-repo/,file:../Backend/config-repo/}
 
 eureka:
   client:

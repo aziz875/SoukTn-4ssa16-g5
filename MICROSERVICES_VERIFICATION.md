@@ -73,9 +73,9 @@
 ### ⏳ TODO / OPTIONAL
 
 #### Multiple Instances Setup
-- [ ] Discovery Server Instance 2 (port 8762)
-- [ ] Delivery Service Instance 2 (port 8086)
-- [ ] Payment Service Instance 2 (port 8085) - optional, another service preferred
+- [x] Discovery Server Instance 2 (port 8762, peer replication)
+- [ ] Delivery Service Instance 2 (not in the architecture diagram, no port planned)
+- [x] Payment Service Instance 2 (port 9084, same payment_db)
 - [ ] Eureka high availability configuration (peer-to-peer replication)
 
 #### Documentation & Evidence
