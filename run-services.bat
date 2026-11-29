@@ -1,136 +1,59 @@
 @echo off
-REM SoukTn Microservices - Startup Script for Windows
-REM MySQL: root / 1234
+REM SoukTn - start the backend locally on Windows, in dependency order.
+REM
+REM Requirements: Java 21, MySQL running on DB_HOST:DB_PORT, jars built with
+REM   mvn -f Backend\pom.xml clean package -DskipTests
+REM Usage (in cmd):  set DB_PASSWORD=your_mysql_password
+REM                  run-services.bat
+REM Stop: close the service windows, or run stop-services from Task Manager.
 
-setlocal enabledelayedexpansion
+if "%DB_PASSWORD%"=="" (
+  echo Set DB_PASSWORD first, for example: set DB_PASSWORD=your_mysql_password
+  exit /b 1
+)
 
-set MYSQL_HOST=localhost
-set MYSQL_PORT=3306
-set MYSQL_USER=root
-set MYSQL_PASSWORD=1234
-set EUREKA_URI=http://localhost:8761/eureka
-set CONFIG_SERVER_URI=http://localhost:8888
+if "%DB_HOST%"=="" set DB_HOST=localhost
+if "%DB_PORT%"=="" set DB_PORT=3306
+if "%DB_USER%"=="" set DB_USER=root
 
-set BACKEND_DIR=Backend
+set BACKEND_DIR=%~dp0Backend
+set LOG_DIR=%USERPROFILE%\souktn-logs
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+
+cd /d "%BACKEND_DIR%"
+
+echo Starting discovery peer 1 (8761)...
+start "discovery-8761" /min cmd /c java -jar discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8761 --EUREKA_PEER_URI=http://localhost:8762/eureka/ ^> "%LOG_DIR%\discovery-8761.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
+echo Starting discovery peer 2 (8762)...
+start "discovery-8762" /min cmd /c java -jar discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8762 --EUREKA_PEER_URI=http://localhost:8761/eureka/ ^> "%LOG_DIR%\discovery-8762.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
+echo Starting config server (8888)...
+start "config-server" /min cmd /c java -jar config-server\target\config-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8888 ^> "%LOG_DIR%\config-server.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
+echo Starting API gateway (8080)...
+start "api-gateway" /min cmd /c java -jar api-gateway\target\api-gateway-1.0.0-SNAPSHOT.jar --SERVER_PORT=8080 ^> "%LOG_DIR%\api-gateway.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
+echo Starting delivery service (8085)...
+start "delivery-service" /min cmd /c java -jar delivery-service\target\delivery-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=delivery_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% --SERVER_PORT=8085 ^> "%LOG_DIR%\delivery-service.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
+echo Starting payment service (8084)...
+start "payment-service" /min cmd /c java -jar payment-service\target\payment-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=payment_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% --SERVER_PORT=8084 ^> "%LOG_DIR%\payment-service.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
+echo Starting payment service instance 2 (9084)...
+start "payment-service-2" /min cmd /c java -jar payment-service\target\payment-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=payment_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% --SERVER_PORT=9084 ^> "%LOG_DIR%\payment-service-2.log" 2^>^&1
 
 echo.
-echo ╔════════════════════════════════════════════════════════════════╗
-echo ║   SoukTn Microservices - MySQL (root/1234)                    ║
-echo ╚════════════════════════════════════════════════════════════════╝
+echo All services started. Logs: %LOG_DIR%
+echo   Eureka dashboard : http://localhost:8761  (peer 8762)
+echo   Config server    : http://localhost:8888/payment/default
+echo   API gateway      : http://localhost:8080  (health: /actuator/health)
+echo   Payment direct   : http://localhost:8084/swagger-ui.html and http://localhost:9084/swagger-ui.html
+echo   Delivery direct  : http://localhost:8085/swagger-ui.html
 echo.
-
-REM Start Discovery Server
-echo ▶ Starting Discovery Server (8761)...
-start "Discovery Server" java -jar %BACKEND_DIR%\discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar ^
-  --SERVER_PORT=8761
-timeout /t 5 /nobreak > nul
-echo   Started (PID: auto-managed by Windows)
-echo.
-
-REM Start Config Server
-echo ▶ Starting Config Server (8888)...
-start "Config Server" java -jar %BACKEND_DIR%\config-server\target\config-server-1.0.0-SNAPSHOT.jar ^
-  --SERVER_PORT=8888 ^
-  --EUREKA_URI=%EUREKA_URI%
-timeout /t 5 /nobreak > nul
-echo   Started (PID: auto-managed by Windows)
-echo.
-
-REM Start API Gateway
-echo ▶ Starting API Gateway (8081)...
-start "API Gateway" java -jar %BACKEND_DIR%\api-gateway\target\api-gateway-1.0.0-SNAPSHOT.jar ^
-  --SERVER_PORT=8081 ^
-  --EUREKA_URI=%EUREKA_URI% ^
-  --SPRING_CONFIG_IMPORT=%CONFIG_SERVER_URI%
-timeout /t 5 /nobreak > nul
-echo   Started (PID: auto-managed by Windows)
-echo.
-
-REM Start Delivery Service
-echo ▶ Starting Delivery Service (8085)...
-start "Delivery Service" java -jar %BACKEND_DIR%\delivery-service\target\delivery-service-1.0.0-SNAPSHOT.jar ^
-  --DB_HOST=%MYSQL_HOST% ^
-  --DB_PORT=%MYSQL_PORT% ^
-  --DB_NAME=delivery_db ^
-  --DB_USER=%MYSQL_USER% ^
-  --DB_PASSWORD=%MYSQL_PASSWORD% ^
-  --SERVER_PORT=8085 ^
-  --EUREKA_URI=%EUREKA_URI% ^
-  --SPRING_CONFIG_IMPORT=%CONFIG_SERVER_URI%
-timeout /t 5 /nobreak > nul
-echo   Started (PID: auto-managed by Windows)
-echo.
-
-REM Start Payment Service
-echo ▶ Starting Payment Service (8084)...
-start "Payment Service" java -jar %BACKEND_DIR%\payment-service\target\payment-service-1.0.0-SNAPSHOT.jar ^
-  --DB_HOST=%MYSQL_HOST% ^
-  --DB_PORT=%MYSQL_PORT% ^
-  --DB_NAME=payment_db ^
-  --DB_USER=%MYSQL_USER% ^
-  --DB_PASSWORD=%MYSQL_PASSWORD% ^
-  --SERVER_PORT=8084 ^
-  --EUREKA_URI=%EUREKA_URI% ^
-  --SPRING_CONFIG_IMPORT=%CONFIG_SERVER_URI%
-timeout /t 5 /nobreak > nul
-echo   Started (PID: auto-managed by Windows)
-echo.
-
-echo ╔════════════════════════════════════════════════════════════════╗
-echo ║   All Services Started!                                        ║
-echo ╚════════════════════════════════════════════════════════════════╝
-echo.
-echo ═══════════════════════════════════════════════════════════════
-echo GATEWAY ^& DISCOVERY
-echo ═══════════════════════════════════════════════════════════════
-echo   API Gateway (8081):
-echo     Main: http://localhost:8081
-echo     Swagger: http://localhost:8081/swagger-ui.html
-echo     Actuator: http://localhost:8081/actuator
-echo     Health: http://localhost:8081/actuator/health
-echo     Metrics: http://localhost:8081/actuator/metrics
-echo.
-echo   Eureka Discovery (8761):
-echo     Dashboard: http://localhost:8761
-echo     Registered Services: http://localhost:8761/eureka/apps/
-echo     Actuator: http://localhost:8761/actuator
-echo     Health: http://localhost:8761/actuator/health
-echo.
-echo   Config Server (8888):
-echo     Actuator: http://localhost:8888/actuator
-echo     Health: http://localhost:8888/actuator/health
-echo.
-echo ═══════════════════════════════════════════════════════════════
-echo MICROSERVICES (via API Gateway)
-echo ═══════════════════════════════════════════════════════════════
-echo.
-echo   Payment Service (8084):
-echo     Direct: http://localhost:8084
-echo     via Gateway: http://localhost:8081/api/payments
-echo     Swagger (direct): http://localhost:8084/swagger-ui.html
-echo     Swagger (via gateway): http://localhost:8081/swagger-ui.html?urls.primaryName=Payment
-echo     Actuator: http://localhost:8084/actuator
-echo     Health: http://localhost:8084/actuator/health
-echo.
-echo   Delivery Service (8085):
-echo     Direct: http://localhost:8085
-echo     via Gateway: http://localhost:8081/api/deliveries
-echo     Swagger (direct): http://localhost:8085/swagger-ui.html
-echo     Swagger (via gateway): http://localhost:8081/swagger-ui.html?urls.primaryName=Delivery
-echo     Actuator: http://localhost:8085/actuator
-echo     Health: http://localhost:8085/actuator/health
-echo.
-echo ═══════════════════════════════════════════════════════════════
-echo QUICK TEST COMMANDS
-echo ═══════════════════════════════════════════════════════════════
-echo.
-echo   curl http://localhost:8081/actuator/health
-echo   curl http://localhost:8761/actuator/health
-echo   curl http://localhost:8888/actuator/health
-echo   curl http://localhost:8084/actuator/health
-echo   curl http://localhost:8085/actuator/health
-echo.
-echo Services are running in separate windows. Close window(s) to stop services.
-echo ═══════════════════════════════════════════════════════════════
-echo.
-pause
