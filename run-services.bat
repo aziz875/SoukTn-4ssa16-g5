@@ -23,31 +23,38 @@ if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 cd /d "%BACKEND_DIR%"
 
 echo Starting discovery peer 1 (8761)...
-start "discovery-8761" /min cmd /c java -jar discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8761 --EUREKA_PEER_URI=http://localhost:8762/eureka/ ^> "%LOG_DIR%\discovery-8761.log" 2^>^&1
+set SERVER_PORT=8761
+start "discovery-8761" /min cmd /c java -jar discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar --EUREKA_PEER_URI=http://localhost:8762/eureka/ ^> "%LOG_DIR%\discovery-8761.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
 echo Starting discovery peer 2 (8762)...
-start "discovery-8762" /min cmd /c java -jar discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8762 --EUREKA_PEER_URI=http://localhost:8761/eureka/ ^> "%LOG_DIR%\discovery-8762.log" 2^>^&1
+set SERVER_PORT=8762
+start "discovery-8762" /min cmd /c java -jar discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar --EUREKA_PEER_URI=http://localhost:8761/eureka/ ^> "%LOG_DIR%\discovery-8762.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
 echo Starting config server (8888)...
-start "config-server" /min cmd /c java -jar config-server\target\config-server-1.0.0-SNAPSHOT.jar --SERVER_PORT=8888 ^> "%LOG_DIR%\config-server.log" 2^>^&1
+set SERVER_PORT=8888
+start "config-server" /min cmd /c java -jar config-server\target\config-server-1.0.0-SNAPSHOT.jar ^> "%LOG_DIR%\config-server.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
 echo Starting API gateway (8080)...
-start "api-gateway" /min cmd /c java -jar api-gateway\target\api-gateway-1.0.0-SNAPSHOT.jar --SERVER_PORT=8080 ^> "%LOG_DIR%\api-gateway.log" 2^>^&1
+set SERVER_PORT=8080
+start "api-gateway" /min cmd /c java -jar api-gateway\target\api-gateway-1.0.0-SNAPSHOT.jar ^> "%LOG_DIR%\api-gateway.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
 echo Starting delivery service (8085)...
-start "delivery-service" /min cmd /c java -jar delivery-service\target\delivery-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=delivery_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% --SERVER_PORT=8085 ^> "%LOG_DIR%\delivery-service.log" 2^>^&1
+set SERVER_PORT=8085
+start "delivery-service" /min cmd /c java -jar delivery-service\target\delivery-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=delivery_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% ^> "%LOG_DIR%\delivery-service.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
 echo Starting payment service (8084)...
-start "payment-service" /min cmd /c java -jar payment-service\target\payment-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=payment_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% --SERVER_PORT=8084 ^> "%LOG_DIR%\payment-service.log" 2^>^&1
+set SERVER_PORT=8084
+start "payment-service" /min cmd /c java -jar payment-service\target\payment-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=payment_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% ^> "%LOG_DIR%\payment-service.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
 echo Starting payment service instance 2 (9084)...
-start "payment-service-2" /min cmd /c java -jar payment-service\target\payment-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=payment_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% --SERVER_PORT=9084 ^> "%LOG_DIR%\payment-service-2.log" 2^>^&1
+set SERVER_PORT=9084
+start "payment-service-2" /min cmd /c java -jar payment-service\target\payment-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=payment_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% ^> "%LOG_DIR%\payment-service-2.log" 2^>^&1
 
 echo.
 echo All services started. Logs: %LOG_DIR%
