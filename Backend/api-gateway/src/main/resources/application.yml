@@ -12,6 +12,19 @@ spring:
               uri: lb://PAYMENT
               predicates:
                 - Path=/api/payments/**
+            # Invoices and refunds are owned by the payment service (same database).
+            - id: payment-invoices
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/invoices/**
+            - id: payment-refunds
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/refunds/**
+            - id: payment-invoice-lines
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/invoice-lines/**
             - id: delivery
               uri: lb://DELIVERY
               predicates:
