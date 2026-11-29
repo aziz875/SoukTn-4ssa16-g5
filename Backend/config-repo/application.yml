@@ -5,7 +5,8 @@
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+      # Both Eureka servers: a service registers with each one, so one server going down does not lose services.
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka,http://localhost:8762/eureka}
   instance:
     prefer-ip-address: true
 
