@@ -17,13 +17,15 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka,http://localhost:8762/eureka}
     register-with-eureka: true
     fetch-registry: true
     healthcheck:
       enabled: true
   instance:
-    prefer-ip-address: true
+    # Register a host name, not the LAN IP (same as the shared config).
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
 
 management:
   endpoints:
