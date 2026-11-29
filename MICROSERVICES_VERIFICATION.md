@@ -27,7 +27,7 @@
 - [x] Runs on port 8085
 - [x] Registered as Eureka client (`delivery`)
 - [x] Connected to Config Server
-- [x] Uses MySQL database (or H2 for testing)
+- [x] Uses MySQL database
 - [x] Actuator endpoints exposed
 - [x] Application name: `delivery`
 
@@ -37,7 +37,8 @@
 - [x] Runs on port 8084
 - [x] Registered as Eureka client (`payment`)
 - [x] Connected to Config Server
-- [x] Uses H2 in-memory database
+- [x] Uses MySQL database (`payment_db`)
+- [x] Second instance on port 9084 (same database, gateway round-robins between instances)
 - [x] Actuator endpoints exposed
 - [x] Application name: `payment`
 
@@ -150,7 +151,6 @@ java -jar target/payment-service-1.0.0-SNAPSHOT.jar
 - Health: `http://localhost:8084/actuator/health`
 - Info: `http://localhost:8084/actuator/info`
 - Metrics: `http://localhost:8084/actuator/metrics`
-- H2 Console: `http://localhost:8084/h2-console`
 
 ---
 
@@ -172,7 +172,7 @@ java -jar target/payment-service-1.0.0-SNAPSHOT.jar
 ┌───┴────────────────┐  ┌──────────────────────────┐  │
 │   Config Server    │  │  Delivery Service        │  │
 │   Port: 8888       │  │  Port: 8085              │  │
-│   (application.yml)│  │  (MySQL/H2 DB)          │  │
+│   (application.yml)│  │  (MySQL DB)             │  │
 └────────────────────┘  └──────────────────────────┘  │
     ↑                           ↑                      │
     │ imports config            │ registered           │
@@ -183,7 +183,7 @@ java -jar target/payment-service-1.0.0-SNAPSHOT.jar
         ┌──────────────────────┐                      │
         │  Payment Service     │                      │
         │  Port: 8084          │                      │
-        │  (H2 in-memory DB)   │◄─────────────────────┘
+        │  (MySQL: payment_db) │◄─────────────────────┘
         └──────────────────────┘ registered
             ↑
             │ imports config

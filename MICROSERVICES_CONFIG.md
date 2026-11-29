@@ -16,6 +16,7 @@
 | Config Server | 8888 | config-server | N/A | ✅ Running |
 | API Gateway | 8081 | api-gateway | N/A | ✅ Running |
 | Payment Service | 8084 | payment | `/api/payments/**` | ✅ Exists |
+| Payment Service (instance 2) | 9084 | payment | `/api/payments/**` | ✅ Running (same `payment_db`; gateway round-robins between both) |
 | Delivery Service | 8085 | delivery | `/api/deliveries/**` | ✅ Exists |
 | Catalog Service | 8082 | catalog | `/api/catalog/**` | ⏳ To be created |
 | Order Service | 8083 | order | `/api/orders/**` | ⏳ To be created |
@@ -70,37 +71,51 @@ Via Gateway (API Docs):    http://localhost:8081/api/deliveries/v3/api-docs
 
 ## 🔄 Load Balancing Configuration
 
-### API Gateway Implementation (RouteLocatorBuilder)
+### API Gateway Routes (YAML)
 
-**Location**: `Backend/api-gateway/src/main/java/tn/souktn/apigateway/ApiGatewayApplication.java`
+**Location**: `Backend/api-gateway/src/main/resources/application.yml`
 
-The API Gateway is built using Spring Cloud Gateway's `RouteLocatorBuilder` pattern:
+Routes are declared in the gateway's YAML, not in Java code. The key is `spring.cloud.gateway.server.webflux.routes`, which is the key used by the Spring Cloud 2026.0.0 release train (the old `spring.cloud.gateway.routes` key is ignored):
 
-```java
-@Bean
-public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
-    return builder.routes()
-        .route("Payment", r -> r.path("/api/payments/**")
-            .uri("lb://payment"))
-        .route("Delivery", r -> r.path("/api/deliveries/**")
-            .uri("lb://delivery"))
-        .route("Catalog", r -> r.path("/api/catalog/**")
-            .uri("lb://catalog"))
-        .route("Order", r -> r.path("/api/orders/**")
-            .uri("lb://order"))
-        .route("User", r -> r.path("/api/users/**")
-            .uri("lb://user"))
-        .route("Notification", r -> r.path("/api/notifications/**")
-            .uri("lb://notification"))
-        .route("Dispute", r -> r.path("/api/disputes/**")
-            .uri("lb://dispute"))
-        .build();
-}
+```yaml
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: payment
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/payments/**
+            - id: delivery
+              uri: lb://DELIVERY
+              predicates:
+                - Path=/api/deliveries/**
+            - id: catalog
+              uri: lb://CATALOG
+              predicates:
+                - Path=/api/catalog/**
+            - id: order
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/orders/**
+            - id: user
+              uri: lb://USER
+              predicates:
+                - Path=/api/users/**
+            - id: notification-service
+              uri: lb://NOTIFICATION
+              predicates:
+                - Path=/api/notifications,/api/notifications/**,/api/reviews,/api/reviews/**
+            - id: dispute
+              uri: lb://DISPUTE
+              predicates:
+                - Path=/api/disputes/**
 ```
 
 **How It Works**:
-1. **RouteLocatorBuilder**: Programmatic route configuration using fluent API
-2. **Route Matching**: Each route matches a path pattern (`/api/{service}/**`)
+1. **Route Matching**: Each route matches a path pattern (`/api/{service}/**`)
 3. **Load Balancer Prefix**: `lb://` prefix enables automatic load balancing
 4. **Service Lookup**: Service names (payment, delivery, etc.) resolved via Eureka
 5. **Request Distribution**: Requests distributed across all healthy instances
@@ -108,7 +123,7 @@ public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
 ### Round-Robin Load Balancer
 - **Type**: Spring Cloud Load Balancer (Round-Robin)
 - **Configuration Location**: `Backend/api-gateway/src/main/resources/application.yml`
-- **Retry Policy**: 3 retries on `SERVICE_UNAVAILABLE` or `BAD_GATEWAY`
+- **Retry Policy**: 3 retries on `SERVICE_UNAVAILABLE` or `BAD_GATEWAY`, for `GET` requests only. Retrying a `POST` (for example, creating a payment) could create it twice.
 - **Cache TTL**: 35 seconds for service discovery
 - **Ribbon**: Disabled (using modern Spring Cloud Load Balancer)
 
@@ -118,12 +133,13 @@ spring.cloud.loadbalancer:
   round-robin.enabled: true       # Round-Robin enabled
   cache.ttl: 35s                  # Service cache validity
 
-# Retry on failures
-spring.cloud.gateway.default-filters:
+# Retry on failures (GET only)
+spring.cloud.gateway.server.webflux.default-filters:
   - name: Retry
     args:
       retries: 3
       statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
+      methods: GET
 ```
 
 **Round-Robin Distribution**:
@@ -139,7 +155,7 @@ Each route uses `lb://<service-name>` for automatic load balancing:
 - `lb://catalog` → Catalog Service(s) on 8082
 - `lb://order` → Order Service(s) on 8083
 - `lb://user` → User Service(s) on 8089
-- `lb://notification` → Notification Service(s) on 8087
+- `lb://NOTIFICATION` → Notification Service(s) on 8087 (serves `/api/notifications/**` and `/api/reviews/**`)
 - `lb://dispute` → Dispute Service(s) on 8086
 
 **Request Flow Example**:
@@ -200,10 +216,14 @@ springdoc.api-docs.path: /v3/api-docs
 ## 🔍 Actuator Endpoints (Observability)
 
 ### Exposed Endpoints (All Services)
+The shared config (`config-repo/application.yml`) exposes only these to every service:
 ```
-/actuator                  → List of all endpoints
-/actuator/health          → Service health status
+/actuator/health          → Service health status (details when authorized)
 /actuator/info            → Application info (version, team)
+```
+
+The following endpoints are NOT exposed by default. They expose sensitive configuration, so a service that needs one must enable it in its own config file, and never on the public gateway:
+```
 /actuator/metrics         → Performance metrics
 /actuator/env             → Environment variables
 /actuator/beans           → Spring beans
@@ -282,11 +302,11 @@ java -jar Backend/delivery-service/target/delivery-service-1.0.0-SNAPSHOT.jar \
 
 ### Test Gateway Routing
 ```bash
-# Test Payment API through gateway
-curl http://localhost:8081/api/payments/v1/payments
+# Test Payment API through gateway (unversioned paths)
+curl http://localhost:8081/api/payments
 
 # Test Delivery API through gateway
-curl http://localhost:8081/api/deliveries/v1/deliveries
+curl http://localhost:8081/api/deliveries
 ```
 
 ### Test Load Balancing
@@ -300,14 +320,14 @@ curl http://localhost:8761/eureka/apps/ | grep -E '<name|<port'
 
 ### Test Actuator Endpoints
 ```bash
-# Full health details
+# Health and info are the only actuator endpoints exposed on the public gateway
 curl http://localhost:8081/actuator/health | jq .
+curl http://localhost:8081/actuator/info | jq .
 
-# Metrics
-curl http://localhost:8081/actuator/metrics | jq .
-
-# Configuration properties
-curl http://localhost:8081/actuator/configprops | jq .
+# Metrics, env and configprops are NOT exposed through the gateway.
+# Query them on the service directly (for example, payment on 8084):
+curl http://localhost:8084/actuator/metrics | jq .
+curl http://localhost:8084/actuator/configprops | jq .
 ```
 
 ---
