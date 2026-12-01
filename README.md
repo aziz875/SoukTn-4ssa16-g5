@@ -136,9 +136,9 @@ the Notification Service only and uses Eureka service discovery to route:
 
 Its Swagger UI documents the Notification API at
 `http://localhost:8080/swagger-ui.html`. Gateway and load-balancer debug logs
-are enabled to make route selection observable. The gateway uses Spring
-Cloud's default load-balancer strategy. No user-service or Keycloak
-configuration is included in this Gateway.
+are enabled to make route selection observable. Notification instances are
+selected using the Gateway's configured random load-balancer strategy. No
+user-service or Keycloak configuration is included in this Gateway.
 
 ### Start the Gateway (Windows PowerShell)
 
@@ -161,6 +161,21 @@ If port `8080` is already in use, start it on `8090` instead:
 ```powershell
 .\config-server\mvnw.cmd -pl api-gateway spring-boot:run "-Dspring-boot.run.arguments=--server.port=8090"
 ```
+
+## Synchronous Notification-to-User lookup
+
+The Notification Service demonstrates Eureka-based synchronous communication
+with the FastAPI User Service using Spring Cloud OpenFeign. It exposes
+`GET /api/notifications/recipients/{userId}` and resolves `USER` through
+Eureka; no User Service host or port is hard-coded. The caller's
+`Authorization` header is forwarded because User profile reads require a
+valid bearer token. A missing profile returns `404`, an unavailable User
+Service returns `503`, and an unreadable upstream response returns `502`.
+
+Start Eureka and the User Service before Notification. The endpoint is also
+available through the Gateway at
+`GET http://localhost:8090/api/notifications/recipients/{userId}` when the
+Gateway is running on port `8090`.
 
 ---
 

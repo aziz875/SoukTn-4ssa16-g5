@@ -3,6 +3,12 @@ spring:
     name: notification
   config:
     import: "optional:configserver:http://localhost:8888"
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            logger-level: basic
 
 server:
   port: ${SERVER_PORT:8087}
@@ -21,6 +27,10 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: method
     tags-sorter: alpha
+
+logging:
+  level:
+    tn.souktn.notification.client: DEBUG
 
 management:
   endpoints:

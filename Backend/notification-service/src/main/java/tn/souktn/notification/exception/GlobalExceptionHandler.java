@@ -1,6 +1,8 @@
 package tn.souktn.notification.exception;
 
+import feign.FeignException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -27,5 +29,27 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .orElse("Invalid request");
         return ResponseEntity.badRequest().body(Map.of("error", message));
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleServiceUnavailable(ServiceUnavailableException exception) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(BadGatewayException.class)
+    public ResponseEntity<Map<String, String>> handleBadGateway(BadGatewayException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<Map<String, String>> handleRemoteClientError(FeignException exception) {
+        int remoteStatus = exception.status();
+        HttpStatusCode status = remoteStatus >= 400 && remoteStatus < 500
+                ? HttpStatusCode.valueOf(remoteStatus)
+                : HttpStatus.BAD_GATEWAY;
+        return ResponseEntity.status(status)
+                .body(Map.of("error", "User service request failed"));
     }
 }

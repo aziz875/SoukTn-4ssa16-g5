@@ -26,6 +26,8 @@ class EurekaRegistration:
                 "hostName": self.settings.eureka_instance_host,
                 "app": self.settings.service_name.upper(),
                 "ipAddr": self.settings.eureka_instance_host,
+                "vipAddress": self.settings.service_name.lower(),
+                "secureVipAddress": self.settings.service_name.lower(),
                 "status": "UP",
                 "port": {"$": self.settings.server_port, "@enabled": "true"},
                 "securePort": {"$": 443, "@enabled": "false"},
