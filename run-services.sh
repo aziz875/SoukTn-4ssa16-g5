@@ -52,8 +52,14 @@ start config-server 8888 config-server/target/config-server-1.0.0-SNAPSHOT.jar
 start api-gateway 8080 api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar
 
 # 4. Business services
+start order-service 8083 OrderService/target/order-service-1.0.0-SNAPSHOT.jar \
+  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=order_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD"
+
 start delivery-service 8085 delivery-service/target/delivery-service-1.0.0-SNAPSHOT.jar \
   --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=delivery_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" 
+
+start dispute-service 8086 dispute-service/target/dispute-service-1.0.0-SNAPSHOT.jar \
+  --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=dispute_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD"
 
 start payment-service 8084 payment-service/target/payment-service-1.0.0-SNAPSHOT.jar \
   --DB_HOST="$DB_HOST" --DB_PORT="$DB_PORT" --DB_NAME=payment_db --DB_USER="$DB_USER" --DB_PASSWORD="$DB_PASSWORD" 
@@ -67,7 +73,9 @@ echo "  Eureka dashboard : http://localhost:8761  (peer 8762)"
 echo "  Config server    : http://localhost:8888/payment/default"
 echo "  API gateway      : http://localhost:8080  (health: /actuator/health)"
 echo "  Payment direct   : http://localhost:8084/swagger-ui.html and http://localhost:9084/swagger-ui.html"
+echo "  Order direct     : http://localhost:8083/swagger-ui.html"
 echo "  Delivery direct  : http://localhost:8085/swagger-ui.html"
+echo "  Dispute direct   : http://localhost:8086/swagger-ui.html"
 echo ""
 echo "Press Ctrl+C to stop."
 wait

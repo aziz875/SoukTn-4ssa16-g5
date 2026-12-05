@@ -29,6 +29,18 @@ spring:
               uri: lb://DELIVERY
               predicates:
                 - Path=/api/deliveries/**
+            - id: payment-openapi
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/payment/v3/api-docs
+              filters:
+                - RewritePath=/payment/v3/api-docs, /v3/api-docs
+            - id: delivery-openapi
+              uri: lb://DELIVERY
+              predicates:
+                - Path=/delivery/v3/api-docs
+              filters:
+                - RewritePath=/delivery/v3/api-docs, /v3/api-docs
             - id: catalog
               uri: lb://CATALOG
               predicates:
@@ -37,6 +49,25 @@ spring:
               uri: lb://ORDER
               predicates:
                 - Path=/api/orders/**
+            # Order items and carts are owned by the order service (same database).
+            - id: order-items
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/order-items/**
+            - id: order-carts
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/carts/**
+            - id: order-cart-items
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/cart-items/**
+            - id: order-openapi
+              uri: lb://ORDER
+              predicates:
+                - Path=/order/v3/api-docs
+              filters:
+                - RewritePath=/order/v3/api-docs, /v3/api-docs
             - id: user
               uri: lb://USER
               predicates:
@@ -56,6 +87,12 @@ spring:
               uri: lb://DISPUTE
               predicates:
                 - Path=/api/disputes/**
+            - id: dispute-openapi
+              uri: lb://DISPUTE
+              predicates:
+                - Path=/dispute/v3/api-docs
+              filters:
+                - RewritePath=/dispute/v3/api-docs, /v3/api-docs
           default-filters:
             - name: Retry
               args:
@@ -111,19 +148,19 @@ springdoc:
     path: /swagger-ui.html
     urls:
       - name: Payment
-        url: /api/payments/v3/api-docs
+        url: /payment/v3/api-docs
       - name: Delivery
-        url: /api/deliveries/v3/api-docs
+        url: /delivery/v3/api-docs
       - name: Catalog
         url: /api/catalog/v3/api-docs
       - name: Order
-        url: /api/orders/v3/api-docs
+        url: /order/v3/api-docs
       - name: User
         url: /api/users/v3/api-docs
       - name: Notification Service
         url: /notification/v3/api-docs
       - name: Dispute
-        url: /api/disputes/v3/api-docs
+        url: /dispute/v3/api-docs
 
 info:
   app:

@@ -27,6 +27,8 @@
         <module>api-gateway</module>
         <module>delivery-service</module>
         <module>payment-service</module>
+        <module>dispute-service</module>
+        <module>OrderService</module>
     </modules>
 
     <!-- 4. Versions communes -->

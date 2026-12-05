@@ -42,9 +42,19 @@ set SERVER_PORT=8080
 start "api-gateway" /min cmd /c java -jar api-gateway\target\api-gateway-1.0.0-SNAPSHOT.jar ^> "%LOG_DIR%\api-gateway.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
+echo Starting order service (8083)...
+set SERVER_PORT=8083
+start "order-service" /min cmd /c java -jar OrderService\target\order-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=order_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% ^> "%LOG_DIR%\order-service.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
 echo Starting delivery service (8085)...
 set SERVER_PORT=8085
 start "delivery-service" /min cmd /c java -jar delivery-service\target\delivery-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=delivery_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% ^> "%LOG_DIR%\delivery-service.log" 2^>^&1
+timeout /t 10 /nobreak > nul
+
+echo Starting dispute service (8086)...
+set SERVER_PORT=8086
+start "dispute-service" /min cmd /c java -jar dispute-service\target\dispute-service-1.0.0-SNAPSHOT.jar --DB_HOST=%DB_HOST% --DB_PORT=%DB_PORT% --DB_NAME=dispute_db --DB_USER=%DB_USER% --DB_PASSWORD=%DB_PASSWORD% ^> "%LOG_DIR%\dispute-service.log" 2^>^&1
 timeout /t 10 /nobreak > nul
 
 echo Starting payment service (8084)...
@@ -62,5 +72,7 @@ echo   Eureka dashboard : http://localhost:8761  (peer 8762)
 echo   Config server    : http://localhost:8888/payment/default
 echo   API gateway      : http://localhost:8080  (health: /actuator/health)
 echo   Payment direct   : http://localhost:8084/swagger-ui.html and http://localhost:9084/swagger-ui.html
+echo   Order direct     : http://localhost:8083/swagger-ui.html
 echo   Delivery direct  : http://localhost:8085/swagger-ui.html
+echo   Dispute direct   : http://localhost:8086/swagger-ui.html
 echo.

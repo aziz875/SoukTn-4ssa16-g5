@@ -1,0 +1,50 @@
+### Santé du service
+GET http://localhost:8086/actuator/health
+
+### Créer un litige
+POST http://localhost:8086/api/disputes
+Content-Type: application/json
+
+{
+  "orderId": 1,
+  "customerId": 1,
+  "vendorId": 1,
+  "reason": "Produit endommagé",
+  "description": "Le colis est arrivé abîmé."
+}
+
+### Commande inexistante : réponse attendue 404
+POST http://localhost:8086/api/disputes
+Content-Type: application/json
+
+{
+  "orderId": 9999,
+  "customerId": 1,
+  "vendorId": 1,
+  "reason": "Test commande inexistante"
+}
+
+### Lister les litiges
+GET http://localhost:8086/api/disputes
+
+### Lire un litige
+GET http://localhost:8086/api/disputes/1
+
+### Modifier un litige
+PUT http://localhost:8086/api/disputes/1
+Content-Type: application/json
+
+{
+  "orderId": 1,
+  "customerId": 1,
+  "vendorId": 1,
+  "reason": "Produit endommagé",
+  "description": "Photos reçues.",
+  "status": "UNDER_REVIEW"
+}
+
+### Lister via la Gateway
+GET http://localhost:8080/api/disputes
+
+### Supprimer un litige
+DELETE http://localhost:8086/api/disputes/1

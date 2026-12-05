@@ -1,0 +1,41 @@
+### Santé du service
+GET http://localhost:8083/actuator/health
+
+### Créer une commande
+POST http://localhost:8083/api/orders
+Content-Type: application/json
+
+{
+  "orderNumber": "ORD-001",
+  "userId": "1",
+  "shippingAddress": "Tunis",
+  "items": [
+    {
+      "productId": 1,
+      "productName": "Produit test",
+      "shopId": 1,
+      "unitPrice": 12.500,
+      "quantity": 2
+    }
+  ]
+}
+
+### Lister les commandes
+GET http://localhost:8083/api/orders
+
+### Lire une commande
+GET http://localhost:8083/api/orders/1
+
+### Lister via la Gateway
+GET http://localhost:8080/api/orders
+
+### Créer un panier
+POST http://localhost:8083/api/carts
+Content-Type: application/json
+
+{
+  "userId": "1"
+}
+
+### Lister les paniers via la Gateway
+GET http://localhost:8080/api/carts
