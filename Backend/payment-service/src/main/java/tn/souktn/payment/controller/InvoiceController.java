@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.souktn.payment.dto.InvoiceDto;
 import tn.souktn.payment.entity.Invoice;
 import tn.souktn.payment.entity.InvoiceStatus;
 import tn.souktn.payment.service.InvoiceService;
@@ -64,11 +65,11 @@ public class InvoiceController {
         @ApiResponse(responseCode = "200", description = "Invoice found and returned"),
         @ApiResponse(responseCode = "404", description = "Invoice not found with given invoice number")
     })
-    public Invoice findByInvoiceNumber(
+    public InvoiceDto findByInvoiceNumber(
         @Parameter(description = "The invoice number to search for (format: INV-xxxxxxxx)", required = true)
         @PathVariable String invoiceNumber
     ) {
-        return service.findByInvoiceNumber(invoiceNumber);
+        return InvoiceDto.from(service.findByInvoiceNumber(invoiceNumber));
     }
 
     @GetMapping("/status/{status}")

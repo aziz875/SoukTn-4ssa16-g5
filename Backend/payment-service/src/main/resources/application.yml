@@ -15,6 +15,14 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:             # timeouts et logs pour tous les clients Feign du service
+            connect-timeout: 2000   # ms
+            read-timeout: 3000      # ms
+            logger-level: ${FEIGN_LOG_LEVEL:basic}   # basic par défaut ; FEIGN_LOG_LEVEL=full affiche requête et réponse complètes
 
 server:
   port: ${SERVER_PORT:8084}
@@ -42,6 +50,10 @@ management:
   info:
     env:
       enabled: true
+
+logging:
+  level:
+    tn.souktn.payment.client: DEBUG   # niveau requis pour que les logs Feign apparaissent
 
 info:
   app:
