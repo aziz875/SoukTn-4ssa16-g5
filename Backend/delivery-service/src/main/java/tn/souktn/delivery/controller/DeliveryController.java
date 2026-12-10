@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.souktn.delivery.dto.DeliveryDetailsResponse;
+import tn.souktn.delivery.dto.PaymentDto;
 import tn.souktn.delivery.entity.Delivery;
 import tn.souktn.delivery.entity.DeliveryStatus;
 import tn.souktn.delivery.entity.DeliveryTrackingEvent;
@@ -26,6 +28,12 @@ public class DeliveryController {
         return ResponseEntity.status(HttpStatus.CREATED).body(deliveryService.createDelivery(delivery));
     }
 
+    @PostMapping("/validated")
+    public ResponseEntity<Delivery> createValidatedDelivery(@Valid @RequestBody Delivery delivery) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(deliveryService.createValidatedDelivery(delivery));
+    }
+
     @GetMapping
     public List<Delivery> getAllDeliveries() {
         return deliveryService.getAllDeliveries();
@@ -34,6 +42,16 @@ public class DeliveryController {
     @GetMapping("/{id}")
     public Delivery getDeliveryById(@PathVariable Long id) {
         return deliveryService.getDeliveryById(id);
+    }
+
+    @GetMapping("/{id}/details")
+    public DeliveryDetailsResponse getDeliveryDetails(@PathVariable Long id) {
+        return deliveryService.getDeliveryDetails(id);
+    }
+
+    @GetMapping("/payment/order/{orderId}")
+    public PaymentDto getPaymentForOrder(@PathVariable Long orderId) {
+        return deliveryService.getPaymentForOrder(orderId);
     }
 
     @GetMapping("/tracking/{trackingNumber}")
@@ -59,6 +77,11 @@ public class DeliveryController {
     @PatchMapping("/{id}/assign/{driverId}")
     public Delivery assignDriver(@PathVariable Long id, @PathVariable Long driverId) {
         return deliveryService.assignDriver(id, driverId);
+    }
+
+    @PatchMapping("/{id}/assign-validated/{driverId}")
+    public Delivery assignValidatedDriver(@PathVariable Long id, @PathVariable Long driverId) {
+        return deliveryService.assignValidatedDriver(id, driverId);
     }
 
     @PatchMapping("/{id}/status")

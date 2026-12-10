@@ -10,6 +10,7 @@ import java.util.Optional;
 public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
     Optional<Delivery> findByTrackingNumber(String trackingNumber);
     List<Delivery> findByOrderId(Long orderId);
+    boolean existsByOrderId(Long orderId);
     List<Delivery> findByDriverId(Long driverId);
     List<Delivery> findByStatus(DeliveryStatus status);
 }

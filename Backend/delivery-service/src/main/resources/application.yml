@@ -1,8 +1,19 @@
 spring:
   application:
     name: delivery
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
   config:
     import: optional:configserver:${SPRING_CONFIG_IMPORT:http://localhost:8888}
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            logger-level: basic
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:delivery_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${DB_USER:root}
@@ -48,3 +59,7 @@ info:
     version: 1.0.0
     description: Microservice de gestion des livraisons et logistique (SoukTn)
     team: SoukTn - 4SSA16 - Groupe 5
+
+logging:
+  level:
+    tn.souktn.delivery.client: DEBUG
