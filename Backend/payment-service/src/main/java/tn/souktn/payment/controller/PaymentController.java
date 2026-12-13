@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.souktn.payment.entity.Payment;
+import tn.souktn.payment.client.InvoiceGateway;
+import tn.souktn.payment.dto.InvoiceSummaryDto;
 import tn.souktn.payment.entity.PaymentStatus;
 import tn.souktn.payment.service.PaymentService;
 import java.net.URI;
@@ -24,6 +26,7 @@ import java.util.List;
 public class PaymentController {
 
     private final PaymentService service;
+    private final InvoiceGateway invoiceGateway;
 
     @GetMapping
     @Operation(
@@ -95,6 +98,26 @@ public class PaymentController {
     ) {
         Payment created = service.create(payment);
         return ResponseEntity.created(URI.create("/api/payments/" + created.getId())).body(created);
+    }
+
+    @GetMapping("/{id}/invoice")
+    @Operation(
+        summary = "Get the invoice of a payment (OpenFeign test)",
+        description = "Reads the payment, then calls GET /api/invoices/number/{invoiceNumber} through the internal OpenFeign client "
+            + "(InvoiceClient). Returns only invoiceNumber, status and total. "
+            + "Test: 1) POST /api/payments to create one with an invoice, 2) copy its id, 3) call this endpoint with that id. "
+            + "The Feign HTTP call is logged in the payment service log."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Invoice found and returned"),
+        @ApiResponse(responseCode = "404", description = "Payment or invoice not found"),
+        @ApiResponse(responseCode = "503", description = "Invoice endpoint unavailable")
+    })
+    public InvoiceSummaryDto getInvoice(
+        @Parameter(description = "The ID of the payment (returned by POST /api/payments)", required = true, example = "1")
+        @PathVariable Long id
+    ) {
+        return invoiceGateway.getInvoiceOfPayment(id);
     }
 
     @PutMapping("/{id}")

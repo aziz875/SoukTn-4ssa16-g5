@@ -42,8 +42,10 @@ public class Payment {
     private String providerRef;          // référence Konnect / Paymee (plus tard)
     private String failureReason;
 
-    @CreationTimestamp private LocalDateTime createdAt;
-    @UpdateTimestamp   private LocalDateTime updatedAt;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
 
     @Valid
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
