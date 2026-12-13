@@ -12,8 +12,10 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -46,6 +48,23 @@ public class Dispute {
     @Column(length = 2000)
     private String description;
 
+    // Montant réclamé par le client. Si absent, Dispute prend le total de la commande (calculé via Order).
+    @Positive(message = "claimedAmount doit être supérieur à 0")
+    @Column(precision = 12, scale = 3)
+    private BigDecimal claimedAmount;
+
+    // Motif normalisé (obligatoire à la création, contrôlé dans le service : voir règle S3)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private DisputeReasonType reasonType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private DisputePriority priority = DisputePriority.NORMAL;
+
+    // Remboursement créé dans le service payment quand le litige est accepté (règle S4)
+    private Long refundId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DisputeStatus status = DisputeStatus.OPEN;
@@ -63,6 +82,9 @@ public class Dispute {
         this.updatedAt = now;
         if (this.status == null) {
             this.status = DisputeStatus.OPEN;
+        }
+        if (this.priority == null) {
+            this.priority = DisputePriority.NORMAL;
         }
     }
 
@@ -88,6 +110,18 @@ public class Dispute {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public BigDecimal getClaimedAmount() { return claimedAmount; }
+    public void setClaimedAmount(BigDecimal claimedAmount) { this.claimedAmount = claimedAmount; }
+
+    public DisputeReasonType getReasonType() { return reasonType; }
+    public void setReasonType(DisputeReasonType reasonType) { this.reasonType = reasonType; }
+
+    public DisputePriority getPriority() { return priority; }
+    public void setPriority(DisputePriority priority) { this.priority = priority; }
+
+    public Long getRefundId() { return refundId; }
+    public void setRefundId(Long refundId) { this.refundId = refundId; }
 
     public DisputeStatus getStatus() { return status; }
     public void setStatus(DisputeStatus status) { this.status = status; }

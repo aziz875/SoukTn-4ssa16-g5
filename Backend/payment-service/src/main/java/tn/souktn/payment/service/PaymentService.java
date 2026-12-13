@@ -7,6 +7,7 @@ import tn.souktn.payment.entity.Payment;
 import tn.souktn.payment.entity.PaymentStatus;
 import tn.souktn.payment.exception.ConflictException;
 import tn.souktn.payment.exception.NotFoundException;
+import tn.souktn.payment.repository.PaymentHoldRepository;
 import tn.souktn.payment.repository.PaymentRepository;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import java.util.UUID;
 public class PaymentService {
 
     private final PaymentRepository repository;
+    private final PaymentHoldRepository holds;
 
     public Payment create(Payment payment) {
         if (repository.existsByOrderId(payment.getOrderId())) {
@@ -48,6 +50,7 @@ public class PaymentService {
 
     public Payment update(Long id, Payment data) {
         Payment payment = findById(id);
+        ensureNotFrozen(payment, false);
         payment.setAmount(data.getAmount());
         payment.setCurrency(data.getCurrency());
         payment.setMethod(data.getMethod());
@@ -56,11 +59,22 @@ public class PaymentService {
 
     public Payment updateStatus(Long id, PaymentStatus status) {
         Payment payment = findById(id);
+        // Un paiement gelé par un litige accepte seulement les statuts de remboursement
+        boolean refundStatus = status == PaymentStatus.REFUNDED || status == PaymentStatus.PARTIALLY_REFUNDED;
+        ensureNotFrozen(payment, refundStatus);
         payment.setStatus(status);
         return payment;
     }
 
     public void delete(Long id) {
-        repository.delete(findById(id));
+        Payment payment = findById(id);
+        ensureNotFrozen(payment, false);
+        repository.delete(payment);
+    }
+
+    private void ensureNotFrozen(Payment payment, boolean refundOperation) {
+        if (!refundOperation && holds.existsByOrderIdAndActiveTrue(payment.getOrderId())) {
+            throw new ConflictException("Paiement gelé : un litige est en cours sur la commande " + payment.getOrderId());
+        }
     }
 }

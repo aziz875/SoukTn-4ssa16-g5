@@ -32,6 +32,14 @@ logging:
   level:
     tn.souktn.dispute.client: DEBUG
 
+# Règles métier de Dispute
+dispute:
+  eligibility:
+    max-days-after-order: 14      # S1 : délai maximum pour contester une commande
+  escalation:
+    threshold: P3D                # A3 : un litige OPEN depuis plus de 3 jours est escaladé (PT1M = 1 minute pour tester)
+    check-interval: PT1M          # A3 : fréquence de vérification
+
 server:
   port: ${SERVER_PORT:8086}
 

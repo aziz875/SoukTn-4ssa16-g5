@@ -1,50 +1,115 @@
-### Santé du service
-GET http://localhost:8086/actuator/health
-
-### Créer un litige
-POST http://localhost:8086/api/disputes
+### ============ PREPARATION (adapter les id) ============
+### 1. Commande (Order). Noter l'id (ici 6)
+POST http://localhost:8080/api/orders
 Content-Type: application/json
 
 {
-  "orderId": 1,
-  "customerId": 1,
-  "vendorId": 1,
-  "reason": "Produit endommagé",
-  "description": "Le colis est arrivé abîmé."
+  "orderNumber": "ORD-900",
+  "userId": "2",
+  "shippingAddress": "Sfax",
+  "items": [
+    { "productId": 5, "productName": "Casque audio", "shopId": 2, "unitPrice": 89.9, "quantity": 1 }
+  ]
 }
 
-### Commande inexistante : réponse attendue 404
-POST http://localhost:8086/api/disputes
+### 2. Confirmer la commande (PENDING -> CONFIRMED), sinon S1 refuse le litige
+PATCH http://localhost:8080/api/orders/6/status
+Content-Type: application/json
+
+{ "status": "CONFIRMED" }
+
+### 3. Livraison (Delivery) : statut PENDING = colis non livré
+POST http://localhost:8080/api/deliveries
+Content-Type: application/json
+
+{
+  "orderId": 6,
+  "customerName": "Yasmine",
+  "customerPhone": "20123456",
+  "shippingAddress": "Sfax",
+  "city": "Sfax"
+}
+
+### 4. Paiement encaissé (Payment)
+POST http://localhost:8080/api/payments
+Content-Type: application/json
+
+{
+  "orderId": 6,
+  "userId": "2",
+  "amount": 89.9,
+  "currency": "TND",
+  "status": "COMPLETED"
+}
+
+### ============ S1 / S2 / S3 : creation d'un litige ============
+### Colis non livre + DEFECTIVE : attendu 409
+POST http://localhost:8080/api/disputes
+Content-Type: application/json
+
+{
+  "orderId": 6,
+  "customerId": 2,
+  "vendorId": 2,
+  "reason": "Produit defectueux",
+  "reasonType": "DEFECTIVE"
+}
+
+### Colis non livre + NOT_RECEIVED, montant 50 : attendu 201
+POST http://localhost:8080/api/disputes
+Content-Type: application/json
+
+{
+  "orderId": 6,
+  "customerId": 2,
+  "vendorId": 2,
+  "reason": "Colis non recu",
+  "reasonType": "NOT_RECEIVED",
+  "claimedAmount": 50
+}
+
+### Montant superieur au total de la commande : attendu 400
+POST http://localhost:8080/api/disputes
+Content-Type: application/json
+
+{
+  "orderId": 6,
+  "customerId": 2,
+  "vendorId": 2,
+  "reason": "Colis non recu",
+  "reasonType": "NOT_RECEIVED",
+  "claimedAmount": 500
+}
+
+### Commande inexistante : attendu 404
+POST http://localhost:8080/api/disputes
 Content-Type: application/json
 
 {
   "orderId": 9999,
-  "customerId": 1,
-  "vendorId": 1,
-  "reason": "Test commande inexistante"
+  "customerId": 2,
+  "vendorId": 2,
+  "reason": "Test",
+  "reasonType": "NOT_RECEIVED"
 }
+
+### ============ S3 suite : colis livre ============
+PATCH http://localhost:8080/api/deliveries/1/status?status=DELIVERED
+
+### ============ S4 : resolution avec remboursement (id du litige) ============
+POST http://localhost:8080/api/disputes/1/resolve?accepted=true
+
+### Le remboursement cree dans Payment
+GET http://localhost:8080/api/refunds/dispute/1
+
+### ============ A1 : paiements geles ============
+GET http://localhost:8080/api/payments/holds
+
+### ============ A2 : notifications du litige ============
+GET http://localhost:8080/api/disputes/1/notifications
+
+### ============ A3 : escalade automatique ============
+POST http://localhost:8080/api/disputes/escalate-overdue
 
 ### Lister les litiges
-GET http://localhost:8086/api/disputes
-
-### Lire un litige
-GET http://localhost:8086/api/disputes/1
-
-### Modifier un litige
-PUT http://localhost:8086/api/disputes/1
-Content-Type: application/json
-
-{
-  "orderId": 1,
-  "customerId": 1,
-  "vendorId": 1,
-  "reason": "Produit endommagé",
-  "description": "Photos reçues.",
-  "status": "UNDER_REVIEW"
-}
-
-### Lister via la Gateway
 GET http://localhost:8080/api/disputes
-
-### Supprimer un litige
-DELETE http://localhost:8086/api/disputes/1

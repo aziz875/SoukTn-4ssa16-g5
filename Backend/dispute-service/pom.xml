@@ -54,6 +54,12 @@
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
 
+        <!-- RabbitMQ : communication asynchrone (producteur et consommateur) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
+
         <!-- Client Eureka : enregistre le service dans le Discovery Server -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
