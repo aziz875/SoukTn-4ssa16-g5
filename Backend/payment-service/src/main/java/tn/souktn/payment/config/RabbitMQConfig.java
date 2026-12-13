@@ -18,6 +18,10 @@ public class RabbitMQConfig {
 
     public static final String EXCHANGE = "dispute.exchange";
     public static final String PAYMENT_DISPUTE_QUEUE = "payment.dispute.queue";
+    public static final String PAYMENT_REFUND_QUEUE = "payment.refund.queue";
+    public static final String KEY_REFUND_REQUESTED = "refund.requested";
+    public static final String KEY_REFUND_COMPLETED = "refund.completed";
+    public static final String KEY_REFUND_FAILED = "refund.failed";
 
     @Bean
     public TopicExchange disputeExchange() {
@@ -32,5 +36,15 @@ public class RabbitMQConfig {
     @Bean
     public Binding paymentDisputeBinding(Queue paymentDisputeQueue, TopicExchange disputeExchange) {
         return BindingBuilder.bind(paymentDisputeQueue).to(disputeExchange).with("dispute.#");
+    }
+
+    @Bean
+    public Queue paymentRefundQueue() {
+        return new Queue(PAYMENT_REFUND_QUEUE, true);
+    }
+
+    @Bean
+    public Binding paymentRefundBinding(Queue paymentRefundQueue, TopicExchange disputeExchange) {
+        return BindingBuilder.bind(paymentRefundQueue).to(disputeExchange).with(KEY_REFUND_REQUESTED);
     }
 }

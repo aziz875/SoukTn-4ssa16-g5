@@ -12,4 +12,7 @@ public interface DeliveryClient {
 
     @GetMapping("/api/deliveries/order/{orderId}")
     List<DeliveryDto> findByOrderId(@PathVariable("orderId") Long orderId);
+
+    @GetMapping("/api/deliveries/{id}/tracking-events")
+    List<TrackingEventDto> findTrackingEvents(@PathVariable("id") Long deliveryId);
 }

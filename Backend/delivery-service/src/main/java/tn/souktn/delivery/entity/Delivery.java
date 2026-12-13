@@ -49,6 +49,9 @@ public class Delivery {
 
     private LocalDateTime deliveredAt;
 
+    // Renseigné quand cette livraison est l'enlèvement du retour d'un litige accepté
+    private Long returnForDisputeId;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -168,6 +171,14 @@ public class Delivery {
 
     public void setDeliveredAt(LocalDateTime deliveredAt) {
         this.deliveredAt = deliveredAt;
+    }
+
+    public Long getReturnForDisputeId() {
+        return returnForDisputeId;
+    }
+
+    public void setReturnForDisputeId(Long returnForDisputeId) {
+        this.returnForDisputeId = returnForDisputeId;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -39,6 +39,12 @@ public class Dispute {
     @Column(nullable = false)
     private Long vendorId;
 
+    // Litige sur un article précis de la commande (optionnel). Absent = litige sur toute la commande.
+    private Long orderItemId;
+
+    // Nombre d'unités contestées pour cet article (par défaut : toute la quantité commandée)
+    private Integer itemQuantity;
+
     @NotBlank(message = "reason est obligatoire")
     @Size(max = 100)
     @Column(nullable = false, length = 100)
@@ -48,7 +54,7 @@ public class Dispute {
     @Column(length = 2000)
     private String description;
 
-    // Montant réclamé par le client. Si absent, Dispute prend le total de la commande (calculé via Order).
+    // Montant réclamé par le client. Si absent, Dispute prend le total de la commande (ou de l'article) via Order.
     @Positive(message = "claimedAmount doit être supérieur à 0")
     @Column(precision = 12, scale = 3)
     private BigDecimal claimedAmount;
@@ -68,6 +74,24 @@ public class Dispute {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DisputeStatus status = DisputeStatus.OPEN;
+
+    // Statut avant la demande de remboursement : restauré si payment échoue (compensation)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private DisputeStatus statusBeforeRefund;
+
+    // Réponse du vendeur (POST /{id}/vendor-response)
+    @Column(length = 2000)
+    private String vendorResponse;
+
+    private LocalDateTime vendorRespondedAt;
+
+    // Rempli quand le rappel au vendeur a été envoyé (évite les rappels en double)
+    private LocalDateTime reminderSentAt;
+
+    // Explication de la dernière décision automatique ou événement (livraison confirmée, auto-assess...)
+    @Column(length = 500)
+    private String resolutionNote;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -105,6 +129,12 @@ public class Dispute {
     public Long getVendorId() { return vendorId; }
     public void setVendorId(Long vendorId) { this.vendorId = vendorId; }
 
+    public Long getOrderItemId() { return orderItemId; }
+    public void setOrderItemId(Long orderItemId) { this.orderItemId = orderItemId; }
+
+    public Integer getItemQuantity() { return itemQuantity; }
+    public void setItemQuantity(Integer itemQuantity) { this.itemQuantity = itemQuantity; }
+
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
 
@@ -125,6 +155,21 @@ public class Dispute {
 
     public DisputeStatus getStatus() { return status; }
     public void setStatus(DisputeStatus status) { this.status = status; }
+
+    public DisputeStatus getStatusBeforeRefund() { return statusBeforeRefund; }
+    public void setStatusBeforeRefund(DisputeStatus statusBeforeRefund) { this.statusBeforeRefund = statusBeforeRefund; }
+
+    public String getVendorResponse() { return vendorResponse; }
+    public void setVendorResponse(String vendorResponse) { this.vendorResponse = vendorResponse; }
+
+    public LocalDateTime getVendorRespondedAt() { return vendorRespondedAt; }
+    public void setVendorRespondedAt(LocalDateTime vendorRespondedAt) { this.vendorRespondedAt = vendorRespondedAt; }
+
+    public LocalDateTime getReminderSentAt() { return reminderSentAt; }
+    public void setReminderSentAt(LocalDateTime reminderSentAt) { this.reminderSentAt = reminderSentAt; }
+
+    public String getResolutionNote() { return resolutionNote; }
+    public void setResolutionNote(String resolutionNote) { this.resolutionNote = resolutionNote; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

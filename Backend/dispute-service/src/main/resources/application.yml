@@ -18,6 +18,18 @@ spring:
       hibernate:
         format_sql: true
 
+  # RabbitMQ : un message dont le traitement échoue est réessayé 2 fois (après 1 s puis 2 s), puis envoyé
+  # dans la Dead Letter Queue (dispute.delivery.dlq) au lieu d'être perdu ou redistribué sans fin.
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 1s
+          multiplier: 2
+          max-retries: 2
+
   cloud:
     openfeign:
       client:
@@ -38,7 +50,14 @@ dispute:
     max-days-after-order: 14      # S1 : délai maximum pour contester une commande
   escalation:
     threshold: P3D                # A3 : un litige OPEN depuis plus de 3 jours est escaladé (PT1M = 1 minute pour tester)
-    check-interval: PT1M          # A3 : fréquence de vérification
+    check-interval: PT1M          # A3 / A5 : fréquence de vérification
+  reminder:
+    lead-time: P1D                # A5 : rappel au vendeur 1 jour avant l'escalade (si > threshold : rappel immédiat)
+  auto:                           # S8 : évaluation automatique
+    stuck-days: 5                 # colis sans mouvement depuis N jours = considéré bloqué
+    max-auto-refund: 100          # plafond (TND) d'un remboursement accepté automatiquement
+    defective-window-days: 7      # DEFECTIVE : réclamation acceptable jusqu'à N jours après la livraison
+    abuse-threshold: 3            # client avec N litiges déjà rejetés = à examiner par un humain
 
 server:
   port: ${SERVER_PORT:8086}

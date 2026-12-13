@@ -15,6 +15,15 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 1s
+          multiplier: 2
+          max-retries: 2
   cloud:
     openfeign:
       client:

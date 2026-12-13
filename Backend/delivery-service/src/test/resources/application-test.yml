@@ -1,4 +1,8 @@
 spring:
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
   datasource:
     # Tests run against MySQL, the same database engine as production.
     # The test schema is created and dropped by each run (create-drop below).

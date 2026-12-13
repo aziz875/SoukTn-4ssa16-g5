@@ -98,12 +98,21 @@ public class Order {
             case PENDING -> nextStatus == OrderStatus.CONFIRMED || nextStatus == OrderStatus.CANCELLED;
             case CONFIRMED -> nextStatus == OrderStatus.SHIPPED;
             case SHIPPED -> nextStatus == OrderStatus.DELIVERED;
-            case CANCELLED, DELIVERED -> false;
+            case CANCELLED, DELIVERED, RETURNED -> false;
         };
         if (!allowed) {
             throw new IllegalStateException("Transition de statut invalide: " + status + " -> " + nextStatus);
         }
         status = nextStatus;
+    }
+
+    /** Retour après un litige accepté (réservé à l'événement dispute.closed, pas à l'API). */
+    public boolean markReturned() {
+        if (status == OrderStatus.PENDING || status == OrderStatus.CANCELLED || status == OrderStatus.RETURNED) {
+            return false;
+        }
+        status = OrderStatus.RETURNED;
+        return true;
     }
 
     public void setUserId(String userId) {

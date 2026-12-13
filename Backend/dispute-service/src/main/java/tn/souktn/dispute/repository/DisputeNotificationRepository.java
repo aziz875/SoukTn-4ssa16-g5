@@ -8,4 +8,7 @@ import java.util.List;
 public interface DisputeNotificationRepository extends JpaRepository<DisputeNotification, Long> {
 
     List<DisputeNotification> findByDisputeIdOrderByIdAsc(Long disputeId);
+
+    // Idempotence du consommateur : un même événement RabbitMQ ne crée les notifications qu'une fois
+    boolean existsByEventId(String eventId);
 }

@@ -20,4 +20,7 @@ public interface PaymentClient {
 
     @PostMapping("/api/refunds")
     RefundDto createRefund(@RequestBody RefundRequest request);
+
+    @GetMapping("/api/payments/holds/order/{orderId}")
+    List<HoldDto> findHoldsByOrder(@PathVariable("orderId") Long orderId);
 }

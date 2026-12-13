@@ -22,15 +22,20 @@ public class DisputeNotification {
     @Column(nullable = false)
     private Long disputeId;
 
-    // CUSTOMER ou VENDOR
+    // CUSTOMER, VENDOR ou ADMIN
     @Column(nullable = false, length = 10)
     private String recipientType;
 
+    // 0 pour ADMIN (pas d'identifiant individuel)
     @Column(nullable = false)
     private Long recipientId;
 
     @Column(nullable = false, length = 500)
     private String message;
+
+    // Identifiant de l'événement RabbitMQ d'origine : sert à ignorer un message reçu deux fois
+    @Column(length = 40)
+    private String eventId;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -44,10 +49,16 @@ public class DisputeNotification {
     }
 
     public DisputeNotification(Long disputeId, String recipientType, Long recipientId, String message) {
+        this(disputeId, recipientType, recipientId, message, null);
+    }
+
+    public DisputeNotification(Long disputeId, String recipientType, Long recipientId, String message,
+                               String eventId) {
         this.disputeId = disputeId;
         this.recipientType = recipientType;
         this.recipientId = recipientId;
         this.message = message;
+        this.eventId = eventId;
     }
 
     public Long getId() { return id; }
@@ -55,5 +66,6 @@ public class DisputeNotification {
     public String getRecipientType() { return recipientType; }
     public Long getRecipientId() { return recipientId; }
     public String getMessage() { return message; }
+    public String getEventId() { return eventId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

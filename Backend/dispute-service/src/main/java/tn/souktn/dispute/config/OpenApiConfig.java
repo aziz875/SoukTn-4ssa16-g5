@@ -3,6 +3,7 @@ package tn.souktn.dispute.config;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
+import io.swagger.v3.oas.models.tags.Tag;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,7 +20,12 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI disputeOpenAPI() {
         // Serveur "/" = adresse de la page : "Try it out" marche en direct (8086) ET via la Gateway (8080)
-        return new OpenAPI().servers(List.of(new Server().url("/"))).info(new Info()
+        // Les groupes affichés dans Swagger UI, dans cet ordre
+        List<Tag> tags = List.of(
+                new Tag().name("Dispute Management").description("Création, consultation, modification et suppression des litiges"),
+                new Tag().name("Dispute Actions").description("Réponse du vendeur, résolution, évaluation, rappels et escalade"),
+                new Tag().name("Dispute Insights").description("Dossier complet, notifications, statistiques et historique"));
+        return new OpenAPI().servers(List.of(new Server().url("/"))).tags(tags).info(new Info()
                 .title("SoukTn - Dispute Service API")
                 .description("Microservice de gestion des litiges et du support client")
                 .version("1.0.0"));
