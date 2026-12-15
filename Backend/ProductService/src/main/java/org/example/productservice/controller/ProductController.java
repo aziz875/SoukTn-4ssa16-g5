@@ -1,6 +1,8 @@
 package org.example.productservice.controller;
 
+import org.example.productservice.client.DeliveryClient;
 import org.example.productservice.entity.Product;
+import org.example.productservice.producer.ProductProducer;
 import org.example.productservice.repository.ProductRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,11 +20,21 @@ import java.util.List;
 public class ProductController {
 
     private final ProductRepository repository;
+    private final DeliveryClient deliveryClient;
+    private final ProductProducer productProducer;
+
+    @GetMapping("/test-deliveries")
+    @Operation(summary = "Test Feign call to delivery-service")
+    public ResponseEntity<List<Object>> testDeliveries() {
+        return ResponseEntity.ok(deliveryClient.getAllDeliveries());
+    }
 
     @PostMapping
     @Operation(summary = "Create product")
     public ResponseEntity<Product> create(@RequestBody Product product) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(product));
+        Product savedProduct = repository.save(product);
+        productProducer.publish("New product: " + savedProduct.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedProduct);
     }
 
     @GetMapping

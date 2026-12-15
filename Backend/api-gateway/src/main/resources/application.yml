@@ -18,6 +18,10 @@ spring:
           uri: lb://catalog
           predicates:
             - Path=/api/catalog/**
+        - id: product-service
+          uri: lb://PRODUCTSERVICE
+          predicates:
+            - Path=/api/products/**,/api/categories/**
         - id: order
           uri: lb://order
           predicates:

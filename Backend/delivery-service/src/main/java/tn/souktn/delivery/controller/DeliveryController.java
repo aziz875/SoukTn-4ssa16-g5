@@ -1,9 +1,11 @@
 package tn.souktn.delivery.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.souktn.delivery.client.ProductClient;
 import tn.souktn.delivery.entity.Delivery;
 import tn.souktn.delivery.entity.DeliveryStatus;
 import tn.souktn.delivery.entity.DeliveryTrackingEvent;
@@ -16,9 +18,16 @@ import java.util.List;
 public class DeliveryController {
 
     private final DeliveryService deliveryService;
+    private final ProductClient productClient;
 
-    public DeliveryController(DeliveryService deliveryService) {
+    public DeliveryController(DeliveryService deliveryService, ProductClient productClient) {
         this.deliveryService = deliveryService;
+        this.productClient = productClient;
+    }
+
+    @GetMapping("/test-products")
+    public List<Object> testProducts() {
+        return productClient.getAllProducts();
     }
 
     @PostMapping
@@ -79,4 +88,10 @@ public class DeliveryController {
     public void deleteDelivery(@PathVariable Long id) {
         deliveryService.deleteDelivery(id);
     }
+
+    @FeignClient(name = "PRODUCTSERVICE")
+    public interface ProductClient {
+        @GetMapping("/api/products")
+        List<Object> getAllProducts();
+}
 }

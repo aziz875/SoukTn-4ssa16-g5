@@ -1,8 +1,64 @@
 server:
   port: 8082
 
+spring:
+  datasource:
+
+    url: "jdbc:mysql://localhost:3306/catalog_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC"
+    username: root
+    password: ""
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+    enabled: true
   api-docs:
     path: /v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+    fetch-registry: true
+    register-with-eureka: true
+    healthcheck:
+      enabled: true
+
+# Exposer les endpoints health, info et metrics (seul health l'est par défaut)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,logfile
+  endpoint:
+    health:
+      show-details: always
+      # Variante : afficher les composants sans leurs détails
+      # show-components: always
+  info:
+    env:
+      enabled: true
+  health:
+    rabbit:
+      enabled: false
+
+logging:
+  file:
+    name: logs/app.log
+
+# Publier les propriétés info.* dans /actuator/info (désactivé par défaut)
+# Contenu affiché par /actuator/info
+info:
+  app:
+    name: CatalogService
+    version: 1.0.0
+    description: Microservice de gestion du catalogue
