@@ -123,6 +123,8 @@ SoukTn-4ssa16-g5/
 - `groupId` : `tn.souktn` — package : `tn.souktn.<service>`
 - `spring.application.name` : `user`, `catalog`, `order`, `payment`, `delivery`, `dispute`, `notification` (correspond aux routes `lb://USER`, `lb://CATALOG`… de la Gateway)
 - Ordre de démarrage : Discovery Server → Config Server → Keycloak / RabbitMQ / bases → microservices → Gateway
+- La Gateway valide les access tokens Keycloak pour toutes les routes proxifiées; seules `/eureka/**`, `/actuator/health` et `/actuator/info` sont publiques.
+- L'issuer par défaut est `http://localhost:8180/realms/marketplace`; `KEYCLOAK_ISSUER_URI` et `KEYCLOAK_JWK_SET_URI` permettent de configurer un autre realm.
 
 ---
 

@@ -1,0 +1,206 @@
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: optional:configserver:${SPRING_CONFIG_IMPORT:http://localhost:8888}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/marketplace}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/marketplace/protocol/openid-connect/certs}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: payment
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/payments/**
+            # Invoices and refunds are owned by the payment service (same database).
+            - id: payment-invoices
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/invoices/**
+            - id: payment-refunds
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/refunds/**
+            - id: payment-invoice-lines
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/api/invoice-lines/**
+            - id: delivery
+              uri: lb://DELIVERY
+              predicates:
+                - Path=/api/deliveries/**
+            - id: delivery-drivers
+              uri: lb://DELIVERY
+              predicates:
+                - Path=/api/drivers/**
+            - id: payment-openapi
+              uri: lb://PAYMENT
+              predicates:
+                - Path=/payment/v3/api-docs
+              filters:
+                - RewritePath=/payment/v3/api-docs, /v3/api-docs
+            - id: delivery-openapi
+              uri: lb://DELIVERY
+              predicates:
+                - Path=/delivery/v3/api-docs
+              filters:
+                - RewritePath=/delivery/v3/api-docs, /v3/api-docs
+            - id: catalog-openapi
+              uri: lb://ProductService
+              predicates:
+                - Path=/api/catalog/v3/api-docs
+              filters:
+                - RewritePath=/api/catalog/v3/api-docs, /api-docs
+            - id: products
+              uri: lb://ProductService
+              predicates:
+                - Path=/api/products/**
+            - id: product-categories
+              uri: lb://ProductService
+              predicates:
+                - Path=/api/categories/**
+            - id: product-images
+              uri: lb://ProductService
+              predicates:
+                - Path=/api/images/**
+            - id: catalog-compat
+              uri: lb://ProductService
+              predicates:
+                - Path=/api/catalog/**
+              filters:
+                - RewritePath=/api/catalog/(?<segment>.*), /api/products/$\{segment}
+            - id: order
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/orders/**
+            # Order items and carts are owned by the order service (same database).
+            - id: order-items
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/order-items/**
+            - id: order-carts
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/carts/**
+            - id: order-cart-items
+              uri: lb://ORDER
+              predicates:
+                - Path=/api/cart-items/**
+            - id: order-openapi
+              uri: lb://ORDER
+              predicates:
+                - Path=/order/v3/api-docs
+              filters:
+                - RewritePath=/order/v3/api-docs, /v3/api-docs
+            - id: user-openapi
+              uri: lb://USER
+              predicates:
+                - Path=/api/users/v3/api-docs
+              filters:
+                - RewritePath=/api/users/v3/api-docs, /openapi.json
+            - id: user
+              uri: lb://USER
+              predicates:
+                - Path=/api/users/**
+            # Owned by the notification service team: notifications AND reviews.
+            - id: notification-service
+              uri: lb://NOTIFICATION
+              predicates:
+                - Path=/api/notifications,/api/notifications/**,/api/reviews,/api/reviews/**
+            - id: notification-openapi
+              uri: lb://NOTIFICATION
+              predicates:
+                - Path=/notification/v3/api-docs
+              filters:
+                - RewritePath=/notification/v3/api-docs, /v3/api-docs
+            - id: dispute
+              uri: lb://DISPUTE
+              predicates:
+                - Path=/api/disputes/**
+            - id: dispute-openapi
+              uri: lb://DISPUTE
+              predicates:
+                - Path=/dispute/v3/api-docs
+              filters:
+                - RewritePath=/dispute/v3/api-docs, /v3/api-docs
+          default-filters:
+            - name: Retry
+              args:
+                retries: 3
+                statuses: SERVICE_UNAVAILABLE,BAD_GATEWAY
+                # Only retry safe, read-only requests. Retrying POST could create a payment twice.
+                methods: GET
+    loadbalancer:
+      ribbon:
+        enabled: false
+      round-robin:
+        enabled: true
+      cache:
+        ttl: 35s
+
+server:
+  port: ${SERVER_PORT:8080}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
+
+# Only health and info are public. The gateway is the public entry point, so
+# env/configprops/loggers/beans/mappings are NOT exposed here.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+    reactor.netty.http.client: DEBUG
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Payment
+        url: /payment/v3/api-docs
+      - name: Delivery
+        url: /delivery/v3/api-docs
+      - name: Catalog
+        url: /api/catalog/v3/api-docs
+      - name: Order
+        url: /order/v3/api-docs
+      - name: User
+        url: /api/users/v3/api-docs
+      - name: Notification Service
+        url: /notification/v3/api-docs
+      - name: Dispute
+        url: /dispute/v3/api-docs
+
+info:
+  app:
+    name: api-gateway
+    version: 1.0.0
+    description: API Gateway - point d'entrée unique pour tous les microservices (SoukTn)
+    team: SoukTn - 4SSA16 - Groupe 5

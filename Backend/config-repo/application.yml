@@ -1,28 +1,44 @@
 # FICHIER COMMUN : envoyé à TOUS les services.
-# Ne mettre ici que ce qui est partagé (Eureka, RabbitMQ, Keycloak).
+# Ne mettre ici que ce qui est partagé (Eureka, RabbitMQ, Keycloak, Actuator).
 # Réglages propres à un service -> config-repo/<nom-du-service>.yml (prioritaire).
 # Toute modification de ce fichier : PR + accord de l'équipe.
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
   instance:
-    prefer-ip-address: true
+    # Register a host name, not the LAN IP, so a network change does not break registrations.
+    # EUREKA_INSTANCE_HOST overrides it (for example a service name in Docker).
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
 
 spring:
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/marketplace
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/marketplace}
 
+# Observabilité (Actuator) : health et info seulement, les autres endpoints
+# (env, configprops, loggers...) exposent de la configuration sensible.
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    project: SoukTn
+    team: 4SSA16 - Groupe 5

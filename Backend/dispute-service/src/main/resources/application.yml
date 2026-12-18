@@ -1,0 +1,99 @@
+# Le nom doit être "dispute" : il sert à la fois pour Eureka (DISPUTE),
+# pour la route lb://DISPUTE de la Gateway et pour trouver config-repo/dispute.yml.
+spring:
+  application:
+    name: dispute
+  config:
+    import: optional:configserver:${SPRING_CONFIG_IMPORT:http://localhost:8888}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/marketplace}
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:dispute_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # RabbitMQ : un message dont le traitement échoue est réessayé 2 fois (après 1 s puis 2 s), puis envoyé
+  # dans la Dead Letter Queue (dispute.delivery.dlq) au lieu d'être perdu ou redistribué sans fin.
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 1s
+          multiplier: 2
+          max-retries: 2
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
+            logger-level: basic
+
+# Affiche chaque appel Feign dans la console
+logging:
+  level:
+    tn.souktn.dispute.client: DEBUG
+
+# Règles métier de Dispute
+dispute:
+  eligibility:
+    max-days-after-order: 14      # S1 : délai maximum pour contester une commande
+  escalation:
+    threshold: P3D                # A3 : un litige OPEN depuis plus de 3 jours est escaladé (PT1M = 1 minute pour tester)
+    check-interval: PT1M          # A3 / A5 : fréquence de vérification
+  reminder:
+    lead-time: P1D                # A5 : rappel au vendeur 1 jour avant l'escalade (si > threshold : rappel immédiat)
+  auto:                           # S8 : évaluation automatique
+    stuck-days: 5                 # colis sans mouvement depuis N jours = considéré bloqué
+    max-auto-refund: 100          # plafond (TND) d'un remboursement accepté automatiquement
+    defective-window-days: 7      # DEFECTIVE : réclamation acceptable jusqu'à N jours après la livraison
+    abuse-threshold: 3            # client avec N litiges déjà rejetés = à examiner par un humain
+
+server:
+  port: ${SERVER_PORT:8086}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: dispute-service
+    version: 1.0.0
+    description: Microservice de gestion des litiges et du support client (SoukTn)
+    team: SoukTn - 4SSA16 - Groupe 5

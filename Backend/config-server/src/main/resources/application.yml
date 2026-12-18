@@ -1,5 +1,5 @@
 server:
-  port: 8888
+  port: ${SERVER_PORT:8888}
 
 spring:
   application:
@@ -10,13 +10,38 @@ spring:
     config:
       server:
         native:
-          search-locations: file:../config-repo/
+          # Found whether the server starts from the repo root, from Backend/, or from its own module.
+          # CONFIG_REPO_LOCATION overrides it (for example on a server or in Docker).
+          search-locations: ${CONFIG_REPO_LOCATION:file:./config-repo/,file:./Backend/config-repo/,file:../config-repo/,file:../Backend/config-repo/}
+
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
     register-with-eureka: true
     fetch-registry: true
+    healthcheck:
+      enabled: true
   instance:
-    prefer-ip-address: true
+    # Register a host name, not the LAN IP (same as the shared config).
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,loggers,env,beans,mappings,configprops
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: config-server
+    version: 1.0.0
+    description: Spring Cloud Config Server - configuration centralisee (SoukTn)
+    team: SoukTn - 4SSA16 - Groupe 5

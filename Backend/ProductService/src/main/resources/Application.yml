@@ -1,0 +1,56 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: ProductService
+  config:
+    import: optional:configserver:${SPRING_CONFIG_IMPORT:http://localhost:8888}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/marketplace}
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false   # un message en échec va dans la DLQ au lieu de boucler
+        retry:
+          enabled: true
+          max-retries: 2
+  main:
+    allow-bean-definition-ove riding: true
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/catalog_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+    username: root
+    password: 
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+
+
+logging:
+  level:
+    com.example.order.client: DEBUG # package or full interface class name
+
+feign:
+  client:
+    config:
+      default:
+        loggerLevel: FULL # NONE | BASIC | HEADERS | FULL

@@ -5,12 +5,17 @@ import com.example.orderservice.api.dto.OrderItemRequest;
 import com.example.orderservice.api.dto.OrderItemResponse;
 import com.example.orderservice.api.dto.OrderResponse;
 import com.example.orderservice.api.dto.UpdateOrderRequest;
+import com.example.orderservice.client.CatalogProductResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
 import com.example.orderservice.entity.OrderStatus;
+import com.example.orderservice.messaging.OrderCancelledEvent;
+import com.example.orderservice.messaging.OrderCreatedEvent;
 import com.example.orderservice.repository.OrderRepository;
+import com.example.orderservice.service.OrderReferenceService;
 import com.example.orderservice.service.OrderService;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,9 +25,14 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class OrderServiceImpl implements OrderService {
     private final OrderRepository orders;
+    private final OrderReferenceService references;
+    private final ApplicationEventPublisher events;
 
-    public OrderServiceImpl(OrderRepository orders) {
+    public OrderServiceImpl(
+            OrderRepository orders, OrderReferenceService references, ApplicationEventPublisher events) {
         this.orders = orders;
+        this.references = references;
+        this.events = events;
     }
 
     @Override
@@ -30,9 +40,13 @@ public class OrderServiceImpl implements OrderService {
         if (orders.existsByOrderNumber(request.orderNumber())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de commande existe déjà");
         }
+        references.verifyUser(request.userId());
+        List<CatalogProductResponse> products = resolveProducts(request.items());
         Order order = new Order(request.orderNumber(), request.userId(), request.shippingAddress());
-        request.items().forEach(item -> addItem(order, item));
-        return toResponse(orders.save(order));
+        addItems(order, request.items(), products);
+        Order savedOrder = orders.save(order);
+        events.publishEvent(OrderCreatedEvent.from(savedOrder));
+        return toResponse(savedOrder);
     }
 
     @Transactional(readOnly = true)
@@ -51,10 +65,12 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse update(Long id, UpdateOrderRequest request) {
         Order order = findOrder(id);
         requirePending(order);
+        references.verifyUser(request.userId());
+        List<CatalogProductResponse> products = resolveProducts(request.items());
         order.setUserId(request.userId());
         order.setShippingAddress(request.shippingAddress());
         order.clearItems();
-        request.items().forEach(item -> addItem(order, item));
+        addItems(order, request.items(), products);
         return toResponse(order);
     }
 
@@ -66,7 +82,18 @@ public class OrderServiceImpl implements OrderService {
         } catch (IllegalStateException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage());
         }
+        if (nextStatus == OrderStatus.CANCELLED) {
+            events.publishEvent(OrderCancelledEvent.from(order));
+        }
         return toResponse(order);
+    }
+
+    @Override
+    public OrderResponse cancel(Long id, String userId, boolean admin) {
+        if (!admin && !findOrder(id).getUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette commande ne vous appartient pas");
+        }
+        return changeStatus(id, OrderStatus.CANCELLED);
     }
 
     @Override
@@ -88,8 +115,16 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
     }
 
-    private void addItem(Order order, OrderItemRequest item) {
-        order.addItem(item.productId(), item.productName(), item.shopId(), item.unitPrice(), item.quantity());
+    private List<CatalogProductResponse> resolveProducts(List<OrderItemRequest> items) {
+        return items.stream().map(item -> references.getProduct(item.productId())).toList();
+    }
+
+    private void addItems(Order order, List<OrderItemRequest> items, List<CatalogProductResponse> products) {
+        for (int index = 0; index < items.size(); index++) {
+            OrderItemRequest item = items.get(index);
+            CatalogProductResponse product = products.get(index);
+            order.addItem(item.productId(), product.name(), product.shopId(), product.price(), item.quantity());
+        }
     }
 
     private OrderResponse toResponse(Order order) {

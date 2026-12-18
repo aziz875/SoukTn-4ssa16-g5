@@ -3,12 +3,14 @@ package com.example.orderservice.service.impl;
 import com.example.orderservice.api.dto.CreateOrderItemRequest;
 import com.example.orderservice.api.dto.OrderItemRequest;
 import com.example.orderservice.api.dto.OrderItemResponse;
+import com.example.orderservice.client.CatalogProductResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
 import com.example.orderservice.entity.OrderStatus;
 import com.example.orderservice.repository.OrderItemRepository;
 import com.example.orderservice.repository.OrderRepository;
 import com.example.orderservice.service.OrderItemService;
+import com.example.orderservice.service.OrderReferenceService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,22 +22,22 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderItemServiceImpl implements OrderItemService {
     private final OrderItemRepository items;
     private final OrderRepository orders;
+    private final OrderReferenceService references;
 
-    public OrderItemServiceImpl(OrderItemRepository items, OrderRepository orders) {
+    public OrderItemServiceImpl(
+            OrderItemRepository items, OrderRepository orders, OrderReferenceService references) {
         this.items = items;
         this.orders = orders;
+        this.references = references;
     }
 
     @Override
     public OrderItemResponse create(CreateOrderItemRequest request) {
         Order order = findOrder(request.orderId());
         requirePending(order);
+        CatalogProductResponse product = references.getProduct(request.productId());
         OrderItem item = order.addItem(
-                request.productId(),
-                request.productName(),
-                request.shopId(),
-                request.unitPrice(),
-                request.quantity());
+                product.id(), product.name(), product.shopId(), product.price(), request.quantity());
         item = items.saveAndFlush(item);
         return toResponse(item);
     }
@@ -57,12 +59,13 @@ public class OrderItemServiceImpl implements OrderItemService {
         OrderItem existingItem = findItem(id);
         Order order = findOrder(existingItem.getOrder().getId());
         requirePending(order);
+        CatalogProductResponse product = references.getProduct(request.productId());
         if (!order.updateItem(
                 id,
-                request.productId(),
-                request.productName(),
-                request.shopId(),
-                request.unitPrice(),
+                product.id(),
+                product.name(),
+                product.shopId(),
+                product.price(),
                 request.quantity())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ligne de commande introuvable");
         }

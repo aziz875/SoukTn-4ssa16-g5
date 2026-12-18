@@ -17,5 +17,7 @@ public interface OrderService {
 
     OrderResponse changeStatus(Long id, OrderStatus nextStatus);
 
+    OrderResponse cancel(Long id, String userId, boolean admin);
+
     void delete(Long id);
 }
